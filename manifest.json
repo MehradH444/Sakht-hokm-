@@ -1,0 +1,22 @@
+{
+  "name": "حکم مستر | Hokm Master",
+  "short_name": "حکم مستر",
+  "description": "بازی کامل، لوکس و استاندارد حکم چهار نفره با رابط کاربری مدرن ایرانی-سنتی",
+  "dir": "rtl",
+  "lang": "fa",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06111e",
+  "theme_color": "#0a1c2e",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
