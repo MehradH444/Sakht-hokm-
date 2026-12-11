@@ -67,7 +67,7 @@ window.HokmUI = (function () {
     layer.setAttribute('aria-hidden', 'false');
 
     layer.innerHTML = `
-      <div class="modal-sheet" role="dialog" aria-modal="true">
+      <div class="modal-sheet ${opts.sheetClass || ''}" role="dialog" aria-modal="true">
         <div class="modal-header">
           <div>
             <h3 class="modal-title">${opts.title || ''}</h3>
@@ -213,7 +213,10 @@ window.HokmUI = (function () {
               <span class="header-username">${st.user.name}</span>
               ${vipActive ? `<span class="tag-pill gold" style="padding:1px 5px;font-size:9px">VIP</span>` : ''}
             </div>
-            <span class="header-level">${rank.badge} ${window.HokmI18n.t('level')} ${window.HokmI18n.toDigits(st.user.level)} • ${rank.title}</span>
+            <span class="header-level">
+              <span class="header-rank-gem">✦</span>
+              <span>${window.HokmI18n.t('level')} ${window.HokmI18n.toDigits(st.user.level)} • ${rank.title}</span>
+            </span>
           </div>
         </button>
 
@@ -362,15 +365,25 @@ window.HokmUI = (function () {
     });
   }
 
-  /* ==================== Quick Play Modal ==================== */
+  /* ==================== AAA Quick Play Modal (Part 3) ==================== */
   function openQuickPlayModal() {
     function buildContent() {
       const st = window.HokmState.get();
       const tiers = window.HokmCatalog.QUICK_PLAY_TIERS;
       const xpOwned = st.boosters.doubleXp || 0;
       const coinOwned = st.boosters.doubleCoins || 0;
+      const activeTier = tiers.find((t) => t.id === selectedTierId) || tiers[0];
+      const activeTierName = window.HokmI18n.getLang() === 'fa' ? activeTier.nameFa : activeTier.nameEn;
 
       const body = `
+        <div class="qp-wallet-strip">
+          <span class="fs-11 text-muted">موجودی شما:</span>
+          <div class="flex items-center gap-2">
+            <span class="qp-wallet-chip coins">${window.HokmArt.icon('coin')}<span>${window.HokmI18n.formatNumber(st.wallet.coins)}</span></span>
+            <span class="qp-wallet-chip diamonds">${window.HokmArt.icon('diamond')}<span>${window.HokmI18n.formatNumber(st.wallet.diamonds)}</span></span>
+          </div>
+        </div>
+
         <div class="tier-grid">
           ${tiers
             .map((t) => {
@@ -378,13 +391,18 @@ window.HokmUI = (function () {
               const name = window.HokmI18n.getLang() === 'fa' ? t.nameFa : t.nameEn;
               const canAfford = st.wallet.coins >= t.entryCoins;
               return `
-                <button class="tier-card ${isSelected ? 'selected' : ''}" data-tier-id="${t.id}">
+                <button class="tier-card tier-style-${t.id} ${isSelected ? 'selected' : ''} ${canAfford ? '' : 'cant-afford'}" data-tier-id="${t.id}">
+                  ${isSelected ? `<span class="tier-check-mark">${window.HokmArt.icon('check_circle')}</span>` : ''}
                   <div class="tier-card-top">
-                    <span class="tier-name">${t.badge} ${name}</span>
-                    ${t.xpMult > 1 ? `<span class="tier-xp">${window.HokmI18n.toDigits(t.xpMult)}x XP</span>` : ''}
+                    <div class="tier-crest-wrap">${window.HokmArt.icon('tier_' + t.id)}</div>
+                    ${t.xpMult > 1 ? `<span class="tier-xp">${window.HokmI18n.toDigits(t.xpMult)}x XP</span>` : `<span class="tier-xp base-xp">۱x XP</span>`}
                   </div>
-                  <div class="tier-hands">${window.HokmI18n.toDigits(t.hands)} ${window.HokmI18n.t('hands')} • جایزه ${window.HokmI18n.formatNumber(t.winCoins)}</div>
-                  <div class="tier-entry" style="${canAfford ? '' : 'color:var(--danger)'}">
+                  <div class="tier-name">${name}</div>
+                  <div class="tier-specs-row">
+                    <span>${window.HokmI18n.toDigits(t.hands)} ${window.HokmI18n.t('hands')}</span>
+                    <span class="tier-prize-text">جایزه ${window.HokmI18n.formatCompact(t.winCoins)}</span>
+                  </div>
+                  <div class="tier-entry-bar ${canAfford ? '' : 'insufficient'}">
                     ${window.HokmArt.icon('coin')}
                     <span>ورودی ${window.HokmI18n.formatNumber(t.entryCoins)}</span>
                   </div>
@@ -395,46 +413,59 @@ window.HokmUI = (function () {
 
         <div class="boosters-section">
           <div class="flex items-center justify-between mb-1">
-            <span class="fw-800 fs-13 text-gold">⚡ ${window.HokmI18n.t('boosters')}</span>
-            <span class="fs-11 text-muted">برای بازی بعدی اعمال می‌شود</span>
+            <span class="fw-800 fs-13 text-gold flex items-center gap-1">
+              ${window.HokmArt.icon('bolt_gold')}
+              <span>${window.HokmI18n.t('boosters')}</span>
+            </span>
+            <span class="fs-11 text-muted">اعمال خودکار در بازی بعدی</span>
           </div>
 
           <div class="booster-row ${st.activeBoosters.doubleXp ? 'active-boost' : ''}">
-            <div class="booster-info">
-              <h5>⚡ ${window.HokmI18n.t('doubleXp')} (موجودی: ${window.HokmI18n.toDigits(xpOwned)})</h5>
-              <p>${window.HokmI18n.t('doubleXpDesc')}</p>
+            <div class="booster-lead">
+              <div class="booster-svg-box">${window.HokmArt.icon('booster_xp')}</div>
+              <div class="booster-info">
+                <h5>${window.HokmI18n.t('doubleXp')} <span class="booster-qty-pill">×${window.HokmI18n.toDigits(xpOwned)}</span></h5>
+                <p>${window.HokmI18n.t('doubleXpDesc')}</p>
+              </div>
             </div>
             ${
               xpOwned > 0
                 ? `<button class="btn btn-xs ${st.activeBoosters.doubleXp ? 'btn-emerald' : 'btn-outline-gold'}" id="btn-toggle-dxp">
                      ${st.activeBoosters.doubleXp ? 'فعال ✓' : 'فعال‌سازی'}
                    </button>`
-                : `<button class="btn btn-xs btn-gold" id="btn-buy-dxp">خرید (۱,۵۰۰ 🪙)</button>`
+                : `<button class="btn btn-xs btn-gold" id="btn-buy-dxp">خرید ۱,۵۰۰</button>`
             }
           </div>
 
           <div class="booster-row ${st.activeBoosters.doubleCoins ? 'active-boost' : ''}">
-            <div class="booster-info">
-              <h5>🪙 ${window.HokmI18n.t('doubleCoins')} (موجودی: ${window.HokmI18n.toDigits(coinOwned)})</h5>
-              <p>${window.HokmI18n.t('doubleCoinsDesc')}</p>
+            <div class="booster-lead">
+              <div class="booster-svg-box">${window.HokmArt.icon('booster_coins')}</div>
+              <div class="booster-info">
+                <h5>${window.HokmI18n.t('doubleCoins')} <span class="booster-qty-pill">×${window.HokmI18n.toDigits(coinOwned)}</span></h5>
+                <p>${window.HokmI18n.t('doubleCoinsDesc')}</p>
+              </div>
             </div>
             ${
               coinOwned > 0
                 ? `<button class="btn btn-xs ${st.activeBoosters.doubleCoins ? 'btn-emerald' : 'btn-outline-gold'}" id="btn-toggle-dcoins">
                      ${st.activeBoosters.doubleCoins ? 'فعال ✓' : 'فعال‌سازی'}
                    </button>`
-                : `<button class="btn btn-xs btn-purple" id="btn-buy-dcoins">خرید (۴۰ 💎)</button>`
+                : `<button class="btn btn-xs btn-purple" id="btn-buy-dcoins">خرید ۴۰ 💎</button>`
             }
           </div>
         </div>`;
 
       const footer = `
-        <button class="btn btn-gold btn-lg" style="flex:1.4" id="btn-qp-find">⚡ ${window.HokmI18n.t('findMatch')}</button>
-        <button class="btn btn-ghost btn-lg" style="flex:0.8" id="btn-qp-cancel">${window.HokmI18n.t('cancel')}</button>`;
+        <button class="btn btn-gold btn-lg qp-find-btn" style="flex:1.5" id="btn-qp-find">
+          ${window.HokmArt.icon('bolt_gold')}
+          <span>${window.HokmI18n.t('findMatch')} (${activeTierName})</span>
+        </button>
+        <button class="btn btn-ghost btn-lg" style="flex:0.7" id="btn-qp-cancel">${window.HokmI18n.t('cancel')}</button>`;
 
       openModal({
         title: window.HokmI18n.t('quickPlayModalTitle'),
         subtitle: window.HokmI18n.t('quickPlayModalSub'),
+        sheetClass: 'qp-modal-sheet',
         body,
         footer,
         onMount: () => {
@@ -514,29 +545,60 @@ window.HokmUI = (function () {
     buildContent();
   }
 
-  /* ==================== Private Room Modal ==================== */
+  /* ==================== AAA Private Room Modal (Part 3) ==================== */
   function openPrivateRoomModal(invitedFriend) {
     const generatedCode = 'HK-' + Math.floor(1000 + Math.random() * 9000);
     let roomHands = 3;
 
     function renderPR() {
+      const st = window.HokmState.get();
       const body = `
-        <div class="card-gold mb-3">
-          <div class="flex items-center justify-between mb-2">
-            <span class="fw-800 fs-13 text-gold">🔑 ساخت اتاق خصوصی</span>
-            <span class="tag-pill green">رایگان</span>
+        <div class="pr-pass-card mb-3">
+          <div class="pr-pass-head">
+            <div class="flex items-center gap-2">
+              <div class="pr-key-badge">${window.HokmArt.icon('mode_key')}</div>
+              <div>
+                <div class="fw-800 fs-14 text-gold">میز اختصاصی دوستانه</div>
+                <div class="fs-11 text-muted">ورودی رایگان • جایزه ۵۰۰ سکه</div>
+              </div>
+            </div>
+            <span class="tag-pill green">آماده ساخت</span>
           </div>
-          <p class="fs-11 text-muted" style="margin:0 0 8px">
-            ${
-              invitedFriend
-                ? `دوست شما «${invitedFriend.name}» به عنوان یار یا حریف در این اتاق حضور دارد.`
-                : 'کد اتاق را برای دوستان بفرستید یا بلافاصله با ربات‌های حرفه‌ای شروع کنید.'
-            }
-          </p>
-          <div class="invite-code-box">
-            <span class="invite-code-text" id="pr-code-val">${generatedCode}</span>
-            <button class="btn btn-outline-gold btn-xs" id="btn-copy-room">کپی کد</button>
+
+          <div class="pr-seats-strip">
+            <div class="pr-seat-mini filled">
+              ${window.HokmArt.renderAvatar(st.equipped.avatar, st.equipped.frame, 'avatar-xs')}
+              <span>شما</span>
+            </div>
+            <div class="pr-seat-mini ${invitedFriend ? 'filled' : ''}">
+              ${
+                invitedFriend
+                  ? window.HokmArt.renderAvatar(invitedFriend.avatar, invitedFriend.frame, 'avatar-xs')
+                  : `<div class="pr-seat-empty">؟</div>`
+              }
+              <span>${invitedFriend ? invitedFriend.name : 'یار شما'}</span>
+            </div>
+            <div class="pr-seat-mini">
+              <div class="pr-seat-empty">؟</div>
+              <span>حریف ۱</span>
+            </div>
+            <div class="pr-seat-mini">
+              <div class="pr-seat-empty">؟</div>
+              <span>حریف ۲</span>
+            </div>
           </div>
+
+          <div class="invite-code-box pr-code-box">
+            <div>
+              <span class="fs-11 text-muted" style="display:block">کد اختصاصی اتاق</span>
+              <span class="invite-code-text" id="pr-code-val">${generatedCode}</span>
+            </div>
+            <button class="btn btn-outline-gold btn-xs" id="btn-copy-room">
+              ${window.HokmArt.icon('copy_icon')}
+              <span>کپی کد</span>
+            </button>
+          </div>
+
           <div class="flex items-center justify-between mt-3">
             <span class="fs-12 fw-800">تعداد دست بازی:</span>
             <div class="flex gap-1">
@@ -550,30 +612,36 @@ window.HokmUI = (function () {
                 .join('')}
             </div>
           </div>
-          <button class="btn btn-emerald btn-block mt-3" id="btn-start-private">شروع بازی در اتاق خصوصی ▶</button>
+
+          <button class="btn btn-emerald btn-block mt-3" id="btn-start-private">
+            <span>شروع بازی در اتاق خصوصی</span>
+            ${window.HokmArt.icon('play_tri')}
+          </button>
         </div>
 
         <div class="card">
-          <div class="fw-800 fs-13 mb-2">🚪 پیوستن با کد اتاق</div>
+          <div class="fw-800 fs-13 mb-2 text-gold">پیوستن به اتاق دوستان با کد</div>
           <div class="flex gap-2">
-            <input type="text" class="input" id="pr-join-input" placeholder="مثلاً HK-4582" style="text-transform:uppercase">
+            <input type="text" class="input" id="pr-join-input" placeholder="مثلاً HK-4582" style="text-transform:uppercase;text-align:center;letter-spacing:1.2px;font-weight:800" dir="ltr">
             <button class="btn btn-gold" id="btn-join-private">ورود</button>
           </div>
         </div>`;
 
       openModal({
         title: window.HokmI18n.t('privateRoom'),
-        subtitle: 'میز اختصاصی برای بازی دوستانه با کد ورود',
+        subtitle: 'دعوت‌نامه اختصاصی برای بازی با دوستان یا ربات‌های حرفه‌ای',
         body,
         onMount: () => {
           document.querySelectorAll('[data-pr-hands]').forEach((b) => {
             b.onclick = () => {
+              window.HokmAudio.playSfx('click');
               roomHands = Number(b.getAttribute('data-pr-hands'));
               renderPR();
             };
           });
 
           document.getElementById('btn-copy-room').onclick = () => {
+            window.HokmAudio.playSfx('click');
             if (navigator.clipboard) navigator.clipboard.writeText(generatedCode).catch(() => {});
             showToast('کد اتاق ' + generatedCode + ' کپی شد!', 'success');
           };
