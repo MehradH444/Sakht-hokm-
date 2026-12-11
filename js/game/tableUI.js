@@ -1,0 +1,837 @@
+window.HokmTableUI = (function () {
+  let mmInterval = null;
+  let mmTimeouts = [];
+  let pingInterval = null;
+  let currentPing = 32;
+  let menuOpen = false;
+  let chatDrawerOpen = false;
+  let chatDrawerTab = 'phrases';
+  let selectedCardId = null;
+  let dragState = null;
+  let activeBubbles = {};
+  let lastLaunchConfig = null;
+
+  function clearMatchmakingTimers() {
+    if (mmInterval) {
+      clearInterval(mmInterval);
+      mmInterval = null;
+    }
+    mmTimeouts.forEach((t) => clearTimeout(t));
+    mmTimeouts = [];
+  }
+
+  function startPingLoop() {
+    stopPingLoop();
+    currentPing = 26 + Math.floor(Math.random() * 21);
+    pingInterval = setInterval(() => {
+      const delta = Math.floor(Math.random() * 9) - 4;
+      currentPing = Math.max(25, Math.min(49, currentPing + delta));
+      const el = document.getElementById('table-ping-val');
+      if (el) el.textContent = currentPing + 'ms';
+    }, 2400);
+  }
+
+  function stopPingLoop() {
+    if (pingInterval) {
+      clearInterval(pingInterval);
+      pingInterval = null;
+    }
+  }
+
+  /* ==========================================================
+     MATCHMAKING SCREEN
+  ========================================================== */
+  function startMatchmaking(config) {
+    const st = window.HokmState.get();
+    const tier = config.tier || window.HokmCatalog.QUICK_PLAY_TIERS[0];
+    const entryCost = config.entryCoins !== undefined ? config.entryCoins : tier.entryCoins;
+
+    if (!config.isSpectate && !config.isTournament && !config.isPrivate && st.wallet.coins < entryCost) {
+      window.HokmUI.showToast('موجودی سکه برای ورود به این سطح کافی نیست!', 'error');
+      return;
+    }
+
+    lastLaunchConfig = Object.assign({}, config, { tier, entryCoins: entryCost });
+    clearMatchmakingTimers();
+
+    const bots = config.customBots || window.HokmWorld.pickMatchBots(3);
+    const mePlayer = {
+      id: 'me',
+      name: st.user.name,
+      level: st.user.level,
+      avatar: st.equipped.avatar,
+      frame: st.equipped.frame,
+      isMe: true
+    };
+    const players = [mePlayer, bots[0], bots[1], bots[2]];
+    const foundFlags = [true, false, false, false];
+    let elapsedSec = 0;
+
+    const mmLayer = document.getElementById('matchmaking-layer');
+    mmLayer.classList.remove('hidden');
+    mmLayer.setAttribute('aria-hidden', 'false');
+
+    function renderMM() {
+      const tierLabel = config.customTitle || (window.HokmI18n.getLang() === 'fa' ? tier.nameFa : tier.nameEn);
+      const roles = ['شما (تیم ما)', 'حریف راست', 'یار شما (تیم ما)', 'حریف چپ'];
+
+      mmLayer.innerHTML = `
+        <div class="matchmaking-screen">
+          <div>
+            <h2 class="mm-title">${window.HokmI18n.t('findingTable')}</h2>
+            <div class="mm-meta-row">
+              <span class="tag-pill gold">${tierLabel}</span>
+              <span class="tag-pill blue">${window.HokmI18n.formatNumber(config.targetHands || tier.hands)} ${window.HokmI18n.t('hands')}</span>
+            </div>
+            <div class="mm-timer mt-2" id="mm-timer-val">${window.HokmI18n.formatClock(elapsedSec)}</div>
+          </div>
+
+          <div class="mm-slots-grid">
+            ${players
+              .map((p, idx) => {
+                const found = foundFlags[idx];
+                if (!found) {
+                  return `
+                    <div class="mm-slot searching">
+                      <div class="mm-unknown">???</div>
+                      <div class="mm-slot-name">در حال جست‌وجو...</div>
+                      <div class="mm-slot-role">${roles[idx]}</div>
+                    </div>`;
+                }
+                return `
+                  <div class="mm-slot found">
+                    ${window.HokmArt.renderAvatar(p.avatar, p.frame, 'avatar-md', { level: p.level, online: true })}
+                    <div class="mm-slot-name">${p.name}</div>
+                    <div class="mm-slot-role">${roles[idx]}</div>
+                  </div>`;
+              })
+              .join('')}
+          </div>
+
+          <div style="width:100%;max-width:300px">
+            <p class="fs-12 text-muted mb-3">هم‌سطح‌یابی هوشمند بر اساس مهارت ${window.HokmI18n.formatNumber(st.stats.skill)}</p>
+            <button class="btn btn-danger btn-block" id="btn-cancel-mm">${window.HokmI18n.t('cancelSearch')}</button>
+          </div>
+        </div>`;
+
+      const cancelBtn = document.getElementById('btn-cancel-mm');
+      if (cancelBtn) {
+        cancelBtn.onclick = () => {
+          window.HokmAudio.playSfx('click');
+          cancelMatchmaking();
+        };
+      }
+    }
+
+    renderMM();
+    mmInterval = setInterval(() => {
+      elapsedSec += 1;
+      const tEl = document.getElementById('mm-timer-val');
+      if (tEl) tEl.textContent = window.HokmI18n.formatClock(elapsedSec);
+    }, 1000);
+
+    [1, 2, 3].forEach((slotIdx, i) => {
+      const t = setTimeout(() => {
+        foundFlags[slotIdx] = true;
+        window.HokmAudio.playSfx('notify');
+        renderMM();
+      }, 750 + i * 780);
+      mmTimeouts.push(t);
+    });
+
+    const launchTimer = setTimeout(() => {
+      clearMatchmakingTimers();
+      mmLayer.classList.add('hidden');
+      mmLayer.setAttribute('aria-hidden', 'true');
+
+      if (!config.isSpectate && !config.isTournament && !config.isPrivate && entryCost > 0) {
+        window.HokmState.spendCoins(entryCost);
+      }
+
+      openTable({
+        isSpectate: false,
+        isTournament: Boolean(config.isTournament),
+        isPrivate: Boolean(config.isPrivate),
+        tournamentName: config.tournamentName || null,
+        tier,
+        targetHands: config.targetHands || tier.hands,
+        customWinCoins: config.customWinCoins || null,
+        players
+      });
+    }, 3350);
+    mmTimeouts.push(launchTimer);
+  }
+
+  function cancelMatchmaking() {
+    clearMatchmakingTimers();
+    const mmLayer = document.getElementById('matchmaking-layer');
+    mmLayer.classList.add('hidden');
+    mmLayer.setAttribute('aria-hidden', 'true');
+  }
+
+  /* ==========================================================
+     LIVE SPECTATE LAUNCHER
+  ========================================================== */
+  function startSpectate(liveTable) {
+    lastLaunchConfig = null;
+    const tierObj =
+      window.HokmCatalog.QUICK_PLAY_TIERS.find((t) => t.id === liveTable.tier) ||
+      window.HokmCatalog.QUICK_PLAY_TIERS[0];
+
+    openTable({
+      isSpectate: true,
+      tier: tierObj,
+      targetHands: liveTable.targetHands || 3,
+      initialUs: liveTable.scoreUs || 0,
+      initialThem: liveTable.scoreThem || 0,
+      tournamentName: liveTable.cupName || null,
+      players: liveTable.players
+    });
+  }
+
+  /* ==========================================================
+     GAMEPLAY TABLE SCREEN
+  ========================================================== */
+  function openTable(matchConfig) {
+    menuOpen = false;
+    chatDrawerOpen = false;
+    selectedCardId = null;
+    activeBubbles = {};
+
+    const tableLayer = document.getElementById('table-layer');
+    tableLayer.classList.remove('hidden');
+    tableLayer.setAttribute('aria-hidden', 'false');
+
+    startPingLoop();
+
+    window.HokmEngine.startMatch(matchConfig, {
+      onUpdate: (m) => renderTable(m),
+      onEvent: (type, payload) => {
+        if (type === 'bot_chat' && payload) {
+          showSeatBubble(payload.seat, payload.text, false);
+        } else if (type === 'reshuffle') {
+          window.HokmUI.showToast('کارت‌ها با موفقیت بازچینش شدند 🔀', 'gold');
+        }
+      }
+    });
+  }
+
+  function closeTable() {
+    stopPingLoop();
+    window.HokmEngine.stopMatch();
+    menuOpen = false;
+    chatDrawerOpen = false;
+    selectedCardId = null;
+    activeBubbles = {};
+
+    const tableLayer = document.getElementById('table-layer');
+    tableLayer.classList.add('hidden');
+    tableLayer.setAttribute('aria-hidden', 'true');
+    tableLayer.innerHTML = '';
+
+    if (window.HokmApp) window.HokmApp.refreshAll();
+  }
+
+  function showSeatBubble(seat, content, isSticker) {
+    if (activeBubbles[seat] && activeBubbles[seat].timer) {
+      clearTimeout(activeBubbles[seat].timer);
+    }
+    if (window.HokmAudio) window.HokmAudio.playSfx('chat');
+    activeBubbles[seat] = {
+      content,
+      isSticker: Boolean(isSticker),
+      timer: setTimeout(() => {
+        delete activeBubbles[seat];
+        const m = window.HokmEngine.getState();
+        if (m) renderTable(m);
+      }, 2800)
+    };
+    const m = window.HokmEngine.getState();
+    if (m) renderTable(m);
+  }
+
+  function renderOpponentFan(count, cardBackId, orientation) {
+    const shown = Math.min(count, 10);
+    if (shown <= 0) return '';
+    const backSvg = window.HokmArt.renderCardBack(cardBackId);
+    let html = '';
+    for (let i = 0; i < shown; i++) {
+      const ratio = shown === 1 ? 0 : i / (shown - 1) - 0.5;
+      if (orientation === 'top') {
+        const tx = Math.round(ratio * 76);
+        const rot = Math.round(ratio * 24);
+        html += `<div class="mini-card-back" style="transform:translateX(${tx}px) rotate(${rot}deg);z-index:${i + 1}">${backSvg}</div>`;
+      } else {
+        const ty = Math.round(ratio * 52);
+        const rot = orientation === 'left' ? 90 + Math.round(ratio * 14) : -90 - Math.round(ratio * 14);
+        html += `<div class="mini-card-back" style="transform:translateY(${ty}px) rotate(${rot}deg);z-index:${i + 1}">${backSvg}</div>`;
+      }
+    }
+    return html;
+  }
+
+  function renderTrickPile(count, cardBackId) {
+    const stacks = Math.min(count, 7);
+    if (stacks <= 0) return '';
+    const backSvg = window.HokmArt.renderCardBack(cardBackId);
+    let html = '';
+    for (let i = 0; i < stacks; i++) {
+      html += `<div class="trick-stack-card">${backSvg}</div>`;
+    }
+    return html;
+  }
+
+  function renderSeat(match, seatIdx, posClass, cardBackId) {
+    const p = match.players[seatIdx];
+    const isTurn = match.phase === 'playing' && match.turnSeat === seatIdx;
+    const isHakem = match.hakemSeat === seatIdx && match.phase !== 'finding_hakem';
+    const bubble = activeBubbles[seatIdx];
+    const bubbleHtml = bubble
+      ? `<div class="seat-chat-bubble ${bubble.isSticker ? 'sticker-bubble' : ''}">${bubble.content}</div>`
+      : '';
+
+    const avatarHtml = window.HokmArt.renderAvatar(p.avatar, p.frame, posClass === 'seat-bottom' ? 'avatar-sm' : 'avatar-sm', {
+      online: true,
+      level: p.level
+    });
+
+    const trickCount = match.seatTricks[seatIdx] || 0;
+
+    if (posClass === 'seat-bottom') {
+      return `
+        <div class="seat seat-bottom ${isTurn ? 'active-turn' : ''}">
+          ${bubbleHtml}
+          <div class="seat-profile">
+            ${isHakem ? `<span class="seat-hakem-crown">👑</span>` : ''}
+            <div class="seat-avatar-ring">
+              ${avatarHtml}
+              <span class="seat-trick-badge">${window.HokmI18n.toDigits(trickCount)}</span>
+            </div>
+          </div>
+          <div class="flex-col gap-1">
+            <div class="seat-name-pill">${p.name}</div>
+            <span class="fs-11 text-gold fw-800">${window.HokmI18n.getRankInfo(p.level).title}</span>
+          </div>
+        </div>`;
+    }
+
+    const fanOrientation = posClass === 'seat-top' ? 'top' : posClass === 'seat-left' ? 'left' : 'right';
+    const fanClass = posClass === 'seat-top' ? 'opp-fan opp-fan-top' : 'opp-fan opp-fan-side';
+
+    return `
+      <div class="seat ${posClass} ${isTurn ? 'active-turn' : ''}">
+        ${bubbleHtml}
+        <div class="seat-profile">
+          ${isHakem ? `<span class="seat-hakem-crown">👑</span>` : ''}
+          <div class="seat-avatar-ring">
+            ${avatarHtml}
+            <span class="seat-trick-badge">${window.HokmI18n.toDigits(trickCount)}</span>
+          </div>
+          <div class="seat-name-pill">${p.name}</div>
+        </div>
+        <div class="${fanClass}">
+          ${renderOpponentFan(match.hands[seatIdx].length, cardBackId, fanOrientation)}
+        </div>
+      </div>`;
+  }
+
+  function renderHumanHand(match, cardFaceId) {
+    const hand = match.hands[0] || [];
+    if (hand.length === 0) return '';
+
+    const isMyTurn = !match.isSpectate && match.phase === 'playing' && match.turnSeat === 0;
+    const legalIds = new Set(
+      isMyTurn ? window.HokmEngine.getLegalCardsForSeat(0).map((c) => c.id) : hand.map((c) => c.id)
+    );
+
+    const total = hand.length;
+    const maxSpread = Math.min(315, Math.max(110, (total - 1) * 26));
+    const maxAngle = Math.min(24, (total - 1) * 2.1);
+
+    return hand
+      .map((card, idx) => {
+        const ratio = total === 1 ? 0 : idx / (total - 1) - 0.5;
+        const tx = Math.round(ratio * maxSpread) - 34;
+        const angle = (ratio * maxAngle * 2).toFixed(1);
+        const arcDrop = Math.round(Math.pow(Math.abs(ratio) * 2, 2) * 14);
+        const isSelected = selectedCardId === card.id;
+        const liftY = isSelected ? -24 : 0;
+        const isPlayable = !isMyTurn || legalIds.has(card.id);
+        const stateClass = isMyTurn ? (isPlayable ? 'playable' : 'unplayable') : '';
+
+        return `
+          <div
+            class="hand-card-wrap ${stateClass} ${isSelected ? 'selected' : ''}"
+            data-card-id="${card.id}"
+            data-playable="${isPlayable ? '1' : '0'}"
+            style="transform:translate(${tx}px, ${arcDrop + liftY}px) rotate(${angle}deg);z-index:${idx + 5}"
+          >
+            ${window.HokmArt.renderPlayingCard(card, cardFaceId, match.trumpSuit === card.suit)}
+          </div>`;
+      })
+      .join('');
+  }
+
+  function renderTrumpPicker() {
+    const suits = [
+      { id: 'spades', sym: '♠', name: 'پیک', red: false },
+      { id: 'hearts', sym: '♥', name: 'دل', red: true },
+      { id: 'clubs', sym: '♣', name: 'خاج', red: false },
+      { id: 'diamonds', sym: '♦', name: 'خشت', red: true }
+    ];
+    return `
+      <div class="trump-select-panel">
+        <h3>👑 شما حاکم هستید!</h3>
+        <p>بر اساس ۵ کارت اول خود، خال حکم را انتخاب کنید:</p>
+        <div class="trump-suits-grid">
+          ${suits
+            .map(
+              (s) => `
+            <button class="trump-suit-btn" data-pick-trump="${s.id}">
+              <span class="trump-suit-symbol ${s.red ? 'red' : ''}">${s.sym}</span>
+              <span>${s.name}</span>
+            </button>`
+            )
+            .join('')}
+        </div>
+      </div>`;
+  }
+
+  function renderChatDrawer() {
+    const st = window.HokmState.get();
+    const ownedPhrases = window.HokmCatalog.PHRASES.filter((p) => st.owned.phrase.includes(p.id));
+    const ownedStickers = window.HokmCatalog.STICKERS.filter((s) => st.owned.sticker.includes(s.id));
+
+    return `
+      <div class="table-chat-drawer">
+        <div class="flex items-center justify-between mb-2">
+          <div class="tabs-bar" style="margin:0;flex:1">
+            <button class="tab-btn ${chatDrawerTab === 'phrases' ? 'active' : ''}" data-chat-tab="phrases">عبارت‌ها</button>
+            <button class="tab-btn ${chatDrawerTab === 'stickers' ? 'active' : ''}" data-chat-tab="stickers">استیکرها</button>
+          </div>
+          <button class="modal-close" id="btn-close-chat-drawer" style="margin-inline-start:8px">×</button>
+        </div>
+
+        ${
+          chatDrawerTab === 'phrases'
+            ? `<div class="quick-phrases-grid">
+                ${ownedPhrases
+                  .map((p) => `<button class="quick-phrase-chip" data-send-phrase="${p.id}">${p.text}</button>`)
+                  .join('')}
+               </div>`
+            : `<div class="quick-stickers-grid">
+                ${ownedStickers
+                  .map(
+                    (s) => `
+                  <button class="quick-sticker-btn" data-send-sticker="${s.id}">
+                    <span style="font-size:26px">${s.emoji}</span>
+                    <span>${s.name}</span>
+                  </button>`
+                  )
+                  .join('')}
+               </div>`
+        }
+      </div>`;
+  }
+
+  function renderResultOverlay(match) {
+    const res = match.resultSummary;
+    if (!res) return '';
+    const ro = res.rewardOutcome;
+
+    return `
+      <div class="table-result-overlay">
+        <div class="result-card">
+          <div class="result-trophy">${res.won ? '🏆' : '🃏'}</div>
+          <h2 class="result-title">${
+            res.isSpectate
+              ? res.won
+                ? 'تیم پایین و بالا برنده شد!'
+                : 'تیم چپ و راست برنده شد!'
+              : res.won
+              ? 'پیروزی باشکوه!'
+              : 'این دست را واگذار کردید'
+          }</h2>
+          <p class="result-sub">
+            نتیجه نهایی: ما ${window.HokmI18n.toDigits(res.scoreUs)} - ${window.HokmI18n.toDigits(res.scoreThem)} حریف
+            (سقف ${window.HokmI18n.toDigits(res.targetHands)} دست)
+          </p>
+
+          ${
+            !res.isSpectate && ro
+              ? `
+            <div class="result-rewards-grid">
+              <div class="result-reward-box">
+                <div class="fs-11 text-muted">جایزه سکه</div>
+                <div class="fw-800 text-gold" style="font-size:17px">+${window.HokmI18n.formatNumber(ro.finalCoins)} 🪙</div>
+                ${ro.usedDoubleCoins ? `<span class="tag-pill green mt-2">سکه دوبل ×۲</span>` : ''}
+              </div>
+              <div class="result-reward-box">
+                <div class="fs-11 text-muted">تجربه (XP)</div>
+                <div class="fw-800 text-emerald" style="font-size:17px">+${window.HokmI18n.formatNumber(ro.finalXp)} ⭐</div>
+                ${ro.usedDoubleXp ? `<span class="tag-pill purple mt-2">XP دوبل ×۲</span>` : ''}
+              </div>
+            </div>
+            ${ro.vipBonus ? `<div class="tag-pill gold mb-3">👑 شامل +۲۵٪ پاداش ویژه VIP</div>` : ''}
+            ${ro.leveledUp ? `<div class="tag-pill green mb-3">🎉 تبریک! سطح شما ارتقا یافت!</div>` : ''}
+          `
+              : ''
+          }
+
+          <div class="flex gap-2 mt-3">
+            ${
+              !res.isSpectate && lastLaunchConfig
+                ? `<button class="btn btn-gold" style="flex:1" id="btn-rematch">بازی مجدد ⚡</button>`
+                : ''
+            }
+            <button class="btn btn-ghost" style="flex:1" id="btn-back-home">بازگشت به خانه</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderTable(match) {
+    const tableLayer = document.getElementById('table-layer');
+    if (!tableLayer || tableLayer.classList.contains('hidden')) return;
+
+    const st = window.HokmState.get();
+    const tableItem = window.HokmCatalog.findById('table', st.equipped.table) || window.HokmCatalog.TABLES[0];
+    const themeClass = tableItem.themeClass || 'theme-emerald';
+    const cardBackId = st.equipped.cardBack;
+    const cardFaceId = st.equipped.cardFace;
+    const musicOn = st.settings.music;
+
+    const trumpSym = match.trumpSuit ? window.HokmArt.SUIT_SYMBOLS[match.trumpSuit] : '؟';
+    const trumpIsRed = match.trumpSuit === 'hearts' || match.trumpSuit === 'diamonds';
+    const isMyTurn = !match.isSpectate && match.phase === 'playing' && match.turnSeat === 0;
+    const showTrumpPicker = !match.isSpectate && match.phase === 'choosing_trump' && match.hakemSeat === 0;
+    const showReshuffle = window.HokmEngine.canReshuffle();
+
+    const posClasses = ['pos-bottom', 'pos-right', 'pos-top', 'pos-left'];
+    const trickCardsHtml = (match.trick || [])
+      .map((entry) => {
+        const winClass = match.winningTrickSeat === entry.seat ? 'winning-card' : '';
+        return `
+          <div class="played-card-slot ${posClasses[entry.seat]} ${winClass}">
+            ${window.HokmArt.renderPlayingCard(entry.card, cardFaceId, match.trumpSuit === entry.card.suit)}
+          </div>`;
+      })
+      .join('');
+
+    tableLayer.innerHTML = `
+      <div class="game-table-screen ${themeClass}">
+        <div class="table-outer-pattern"></div>
+
+        ${
+          match.isSpectate
+            ? `<div class="spectate-banner-bar">
+                 <span class="live-dot"></span>
+                 <span>تماشای زنده${match.tournamentName ? ' • ' + match.tournamentName : ''}</span>
+                 <button class="btn btn-danger btn-xs" id="btn-exit-spectate">خروج</button>
+               </div>`
+            : ''
+        }
+
+        <div class="table-hud-top">
+          <div class="scoreboard-stack">
+            <div class="scoreboard-card">
+              <div class="scoreboard-target">
+                <span>🚩</span>
+                <span>${window.HokmI18n.toDigits(match.targetHands)} ${window.HokmI18n.t('hands')}</span>
+              </div>
+              <div class="scoreboard-cols">
+                <div class="score-col us">
+                  <span class="score-col-label">${window.HokmI18n.t('us')}</span>
+                  <div class="score-col-nums">
+                    <span class="score-hands-big">${window.HokmI18n.toDigits(match.scoreUs)}</span>
+                    <span class="score-tricks-small">(${window.HokmI18n.toDigits(match.tricksUs)})</span>
+                  </div>
+                </div>
+                <div class="scoreboard-divider"></div>
+                <div class="score-col them">
+                  <span class="score-col-label">${window.HokmI18n.t('them')}</span>
+                  <div class="score-col-nums">
+                    <span class="score-hands-big">${window.HokmI18n.toDigits(match.scoreThem)}</span>
+                    <span class="score-tricks-small">(${window.HokmI18n.toDigits(match.tricksThem)})</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="trump-capsule">
+              <span class="trump-capsule-label">${window.HokmI18n.t('hokm')}</span>
+              <span class="trump-capsule-suit ${trumpIsRed ? 'suit-red' : 'suit-black'}">${trumpSym}</span>
+            </div>
+          </div>
+
+          <div class="table-controls-right">
+            <div class="ping-and-menu-row">
+              <div class="ping-pill">
+                ${window.HokmArt.icon('wifi')}
+                <span id="table-ping-val">${currentPing}ms</span>
+              </div>
+              <button class="table-menu-btn" id="btn-table-menu" aria-label="منوی میز">
+                ${menuOpen ? '×' : '≡'}
+              </button>
+            </div>
+
+            ${
+              menuOpen
+                ? `<div class="table-menu-dropdown">
+                     <button class="table-menu-item" id="btn-menu-close" title="بستن منو">✕</button>
+                     <button class="table-menu-item ${musicOn ? '' : 'muted'}" id="btn-menu-music" title="موسیقی">${musicOn ? '♪' : '🔇'}</button>
+                     ${!match.isSpectate ? `<button class="table-menu-item" id="btn-menu-chat" title="عبارت‌ها">💬</button>` : ''}
+                     <button class="table-menu-item exit" id="btn-menu-exit" title="خروج از میز">🚪</button>
+                   </div>`
+                : ''
+            }
+          </div>
+        </div>
+
+        <div class="table-arena">
+          <div class="inner-table-felt">
+            <div class="table-watermark">${window.HokmArt.getTableWatermarkSvg()}</div>
+
+            <div class="trick-pile trick-pile-us">${renderTrickPile(match.tricksUs, cardBackId)}</div>
+            <div class="trick-pile trick-pile-them">${renderTrickPile(match.tricksThem, cardBackId)}</div>
+
+            <div class="trick-center ${match.sweepDir ? 'sweep-' + match.sweepDir : ''}">
+              ${trickCardsHtml}
+            </div>
+
+            <div class="table-status-capsule ${isMyTurn ? 'your-turn' : ''}">
+              ${match.statusText}
+            </div>
+          </div>
+
+          ${renderSeat(match, 2, 'seat-top', cardBackId)}
+          ${renderSeat(match, 3, 'seat-left', cardBackId)}
+          ${renderSeat(match, 1, 'seat-right', cardBackId)}
+          ${renderSeat(match, 0, 'seat-bottom', cardBackId)}
+
+          ${
+            showReshuffle
+              ? `<button class="reshuffle-fab" id="btn-reshuffle">🔀 بازچینش (${window.HokmI18n.toDigits(st.boosters.reshuffle)})</button>`
+              : ''
+          }
+
+          <div class="player-hand-area">
+            <div class="player-hand-fan" id="player-hand-fan">
+              ${
+                match.isSpectate
+                  ? renderOpponentFan(match.hands[0].length, cardBackId, 'top')
+                  : renderHumanHand(match, cardFaceId)
+              }
+            </div>
+          </div>
+
+          ${
+            !match.isSpectate
+              ? `<button class="table-chat-fab" id="btn-table-chat-fab" aria-label="گفت‌وگو">💬</button>`
+              : ''
+          }
+
+          ${showTrumpPicker ? renderTrumpPicker() : ''}
+          ${chatDrawerOpen && !match.isSpectate ? renderChatDrawer() : ''}
+          ${match.phase === 'match_over' ? renderResultOverlay(match) : ''}
+        </div>
+      </div>`;
+
+    bindTableEvents(match);
+  }
+
+  function bindTableEvents(match) {
+    const menuBtn = document.getElementById('btn-table-menu');
+    if (menuBtn) {
+      menuBtn.onclick = () => {
+        window.HokmAudio.playSfx('click');
+        menuOpen = !menuOpen;
+        renderTable(match);
+      };
+    }
+
+    const closeMenuBtn = document.getElementById('btn-menu-close');
+    if (closeMenuBtn) {
+      closeMenuBtn.onclick = () => {
+        menuOpen = false;
+        renderTable(match);
+      };
+    }
+
+    const musicBtn = document.getElementById('btn-menu-music');
+    if (musicBtn) {
+      musicBtn.onclick = () => {
+        const on = window.HokmAudio.toggleMusic();
+        window.HokmUI.showToast(on ? 'موسیقی وصل شد 🎵' : 'موسیقی قطع شد 🔇', 'info');
+        renderTable(match);
+      };
+    }
+
+    const menuChatBtn = document.getElementById('btn-menu-chat');
+    if (menuChatBtn) {
+      menuChatBtn.onclick = () => {
+        menuOpen = false;
+        chatDrawerOpen = true;
+        renderTable(match);
+      };
+    }
+
+    const exitBtn = document.getElementById('btn-menu-exit');
+    if (exitBtn) {
+      exitBtn.onclick = () => {
+        window.HokmAudio.playSfx('click');
+        if (match.isSpectate || match.phase === 'match_over') {
+          closeTable();
+        } else {
+          window.HokmUI.openConfirmModal({
+            title: 'خروج از میز بازی',
+            message: 'آیا مطمئن هستید می‌خواهید این بازی را ترک کنید؟ ورودی میز بازگردانده نمی‌شود.',
+            confirmText: 'بله، خروج',
+            danger: true,
+            onConfirm: () => closeTable()
+          });
+        }
+      };
+    }
+
+    const exitSpectateBtn = document.getElementById('btn-exit-spectate');
+    if (exitSpectateBtn) {
+      exitSpectateBtn.onclick = () => closeTable();
+    }
+
+    const reshuffleBtn = document.getElementById('btn-reshuffle');
+    if (reshuffleBtn) {
+      reshuffleBtn.onclick = () => {
+        window.HokmAudio.playSfx('hokm');
+        window.HokmEngine.triggerReshuffle();
+      };
+    }
+
+    // Trump selection buttons
+    document.querySelectorAll('[data-pick-trump]').forEach((btn) => {
+      btn.onclick = () => {
+        const suit = btn.getAttribute('data-pick-trump');
+        window.HokmEngine.selectTrump(suit);
+      };
+    });
+
+    // Chat FAB & Drawer
+    const chatFab = document.getElementById('btn-table-chat-fab');
+    if (chatFab) {
+      chatFab.onclick = () => {
+        window.HokmAudio.playSfx('click');
+        chatDrawerOpen = !chatDrawerOpen;
+        menuOpen = false;
+        renderTable(match);
+      };
+    }
+
+    const closeDrawer = document.getElementById('btn-close-chat-drawer');
+    if (closeDrawer) {
+      closeDrawer.onclick = () => {
+        chatDrawerOpen = false;
+        renderTable(match);
+      };
+    }
+
+    document.querySelectorAll('[data-chat-tab]').forEach((btn) => {
+      btn.onclick = () => {
+        chatDrawerTab = btn.getAttribute('data-chat-tab');
+        renderTable(match);
+      };
+    });
+
+    document.querySelectorAll('[data-send-phrase]').forEach((btn) => {
+      btn.onclick = () => {
+        const id = btn.getAttribute('data-send-phrase');
+        const phrase = window.HokmCatalog.PHRASES.find((p) => p.id === id);
+        if (!phrase) return;
+        chatDrawerOpen = false;
+        window.HokmState.incrementStat('chatSent', 1);
+        showSeatBubble(0, phrase.text, false);
+      };
+    });
+
+    document.querySelectorAll('[data-send-sticker]').forEach((btn) => {
+      btn.onclick = () => {
+        const id = btn.getAttribute('data-send-sticker');
+        const sticker = window.HokmCatalog.STICKERS.find((s) => s.id === id);
+        if (!sticker) return;
+        chatDrawerOpen = false;
+        window.HokmState.incrementStat('chatSent', 1);
+        showSeatBubble(0, sticker.emoji, true);
+      };
+    });
+
+    // End of Match buttons
+    const rematchBtn = document.getElementById('btn-rematch');
+    if (rematchBtn) {
+      rematchBtn.onclick = () => {
+        window.HokmAudio.playSfx('click');
+        const cfg = lastLaunchConfig;
+        closeTable();
+        if (cfg) startMatchmaking(cfg);
+      };
+    }
+
+    const backHomeBtn = document.getElementById('btn-back-home');
+    if (backHomeBtn) {
+      backHomeBtn.onclick = () => {
+        window.HokmAudio.playSfx('click');
+        closeTable();
+      };
+    }
+
+    // Player Hand Card Tap + Drag-Up-To-Play
+    if (!match.isSpectate) {
+      document.querySelectorAll('.hand-card-wrap').forEach((cardEl) => {
+        const cardId = cardEl.getAttribute('data-card-id');
+        const playable = cardEl.getAttribute('data-playable') === '1';
+
+        cardEl.addEventListener('pointerdown', (e) => {
+          dragState = { cardId, startY: e.clientY, moved: false };
+        });
+
+        cardEl.addEventListener('pointermove', (e) => {
+          if (!dragState || dragState.cardId !== cardId) return;
+          if (dragState.startY - e.clientY > 42) {
+            dragState.moved = true;
+          }
+        });
+
+        cardEl.addEventListener('pointerup', (e) => {
+          const pulledUp = dragState && dragState.cardId === cardId && dragState.startY - e.clientY > 42;
+          dragState = null;
+
+          if (match.phase !== 'playing' || match.turnSeat !== 0) {
+            selectedCardId = selectedCardId === cardId ? null : cardId;
+            renderTable(match);
+            return;
+          }
+
+          if (!playable) {
+            const res = window.HokmEngine.playCard(0, cardId);
+            if (res && res.msg) window.HokmUI.showToast(res.msg, 'error');
+            return;
+          }
+
+          if (pulledUp || selectedCardId === cardId) {
+            selectedCardId = null;
+            window.HokmEngine.playCard(0, cardId);
+          } else {
+            window.HokmAudio.playSfx('click');
+            selectedCardId = cardId;
+            renderTable(match);
+          }
+        });
+      });
+    }
+  }
+
+  return {
+    startMatchmaking,
+    cancelMatchmaking,
+    startSpectate,
+    closeTable
+  };
+})();
