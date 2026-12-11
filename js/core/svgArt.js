@@ -8,16 +8,25 @@ window.HokmArt = (function () {
 
   function icon(name) {
     const map = {
-      coin: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none"><circle cx="12" cy="12" r="10" fill="#f5b82e" stroke="#fff0b5" stroke-width="1.8"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="#a66808" stroke-width="1.3"/><path d="M12 7.5v9M9.5 10.2c0-1.1 1.1-1.8 2.5-1.8s2.5.7 2.5 1.7c0 2-5 1.3-5 3.6 0 1.1 1.1 1.9 2.5 1.9s2.5-.7 2.5-1.8" stroke="#5c3602" stroke-width="1.5" stroke-linecap="round"/></svg>`,
-      diamond: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M6 3h12l4 6-10 12L2 9l4-6z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 9h20M12 21L8.5 9 12 3l3.5 6L12 21z" stroke="#0284c7" stroke-width="1.1"/></svg>`,
-      ticket: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M3 7a2 2 0 012-2h14a2 2 0 012 2v3a2 2 0 000 4v3a2 2 0 01-2 2H5a2 2 0 01-2-2v-3a2 2 0 000-4V7z" fill="#a855f7" stroke="#f3e8ff" stroke-width="1.4"/><path d="M10 6v12" stroke="#f3e8ff" stroke-width="1.3" stroke-dasharray="2 2"/></svg>`,
-      bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>`,
-      mail: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 7l9 6 9-6"/></svg>`,
-      music: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
-      home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z"/></svg>`,
-      trophy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4a2 2 0 01-2-2V5h4M18 9h2a2 2 0 002-2V5h-4"/><path d="M6 4h12v6a6 6 0 01-12 0V4z"/><path d="M12 16v4M8 20h8"/></svg>`,
-      user: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>`,
-      more: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>`,
+      coin: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none"><defs><linearGradient id="icCoinG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff4bf"/><stop offset="45%" stop-color="#f7c43e"/><stop offset="100%" stop-color="#b57409"/></linearGradient></defs><circle cx="12" cy="12" r="10.2" fill="url(#icCoinG)" stroke="#fff3c4" stroke-width="1.4"/><circle cx="12" cy="12" r="6.8" fill="none" stroke="#8a5204" stroke-width="1.2" opacity="0.8"/><path d="M12 7.5v9M9.6 10.2c0-1.1 1.1-1.8 2.4-1.8s2.4.7 2.4 1.7c0 2-4.8 1.3-4.8 3.6 0 1.1 1.1 1.9 2.4 1.9s2.4-.7 2.4-1.8" stroke="#573100" stroke-width="1.55" stroke-linecap="round"/></svg>`,
+      diamond: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none"><defs><linearGradient id="icDiaG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bae6fd"/><stop offset="48%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0369a1"/></linearGradient></defs><path d="M6 3h12l4 6-10 12L2 9l4-6z" fill="url(#icDiaG)" stroke="#e0f2fe" stroke-width="1.35" stroke-linejoin="round"/><path d="M2 9h20M12 21L8.5 9 12 3l3.5 6L12 21z" stroke="#0c4a6e" stroke-width="1.05" opacity="0.7"/></svg>`,
+      ticket: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none"><path d="M3 7a2 2 0 012-2h14a2 2 0 012 2v3a2 2 0 000 4v3a2 2 0 01-2 2H5a2 2 0 01-2-2v-3a2 2 0 000-4V7z" fill="#a855f7" stroke="#f3e8ff" stroke-width="1.4"/><path d="M10 6v12" stroke="#f3e8ff" stroke-width="1.3" stroke-dasharray="2 2"/></svg>`,
+      bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>`,
+      mail: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.8"/><path d="M3.5 7.5l8.5 5.8 8.5-5.8"/></svg>`,
+      music: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+
+      /* Outline Navigation Icons (Inactive) */
+      home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z"/></svg>`,
+      trophy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4a2 2 0 01-2-2V5h4M18 9h2a2 2 0 002-2V5h-4"/><path d="M6 4h12v6a6 6 0 01-12 0V4z"/><path d="M12 16v4M8 20h8"/></svg>`,
+      user: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>`,
+      more: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/></svg>`,
+
+      /* Duotone Filled Gold Navigation Icons (Active) */
+      home_active: `<svg viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5V19.8a1.2 1.2 0 01-1.2 1.2h-5.3v-6.2h-5V21H4.2A1.2 1.2 0 013 19.8v-9.3z" fill="rgba(240,185,60,0.3)" stroke="#ffdd80" stroke-width="2" stroke-linejoin="round"/><rect x="9.5" y="14.5" width="5" height="6.5" rx="1" fill="#f0b93c"/></svg>`,
+      trophy_active: `<svg viewBox="0 0 24 24" fill="none"><path d="M6 9H4a2 2 0 01-2-2V5h4M18 9h2a2 2 0 002-2V5h-4" stroke="#f0b93c" stroke-width="2" stroke-linecap="round"/><path d="M6 4h12v6a6 6 0 01-12 0V4z" fill="rgba(240,185,60,0.34)" stroke="#ffdd80" stroke-width="2"/><path d="M12 16v4M8 20h8" stroke="#ffdd80" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="9" r="1.8" fill="#fff4c9"/></svg>`,
+      user_active: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4.2" fill="rgba(240,185,60,0.38)" stroke="#ffdd80" stroke-width="2"/><path d="M4.2 20c0-3.9 3.5-6.8 7.8-6.8s7.8 2.9 7.8 6.8" fill="rgba(240,185,60,0.28)" stroke="#ffdd80" stroke-width="2" stroke-linecap="round"/></svg>`,
+      more_active: `<svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2" fill="#f0b93c" stroke="#fff2b2" stroke-width="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2" fill="rgba(240,185,60,0.35)" stroke="#ffdd80" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2" fill="rgba(240,185,60,0.35)" stroke="#ffdd80" stroke-width="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2" fill="#f0b93c" stroke="#fff2b2" stroke-width="1.6"/></svg>`,
+
       back: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>`,
       crown: `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18z"/></svg>`,
       shop: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 01-8 0"/></svg>`,
@@ -185,6 +194,32 @@ window.HokmArt = (function () {
       </div>`;
   }
 
+  function renderAvatarWithXpRing(avatarId, frameId, xpPct, level, opts) {
+    const o = opts || {};
+    const pct = Math.max(4, Math.min(100, Number(xpPct) || 0));
+    const r = 23.5;
+    const circumference = 2 * Math.PI * r;
+    const offset = (circumference * (1 - pct / 100)).toFixed(2);
+    const gid = 'xpRingGrad_' + Math.floor(Math.random() * 9999);
+
+    return `
+      <div class="header-avatar-xp">
+        <svg class="xp-ring-svg" viewBox="0 0 52 52" aria-hidden="true">
+          <defs>
+            <linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#22e3b3"/>
+              <stop offset="55%" stop-color="#ffdd80"/>
+              <stop offset="100%" stop-color="#f0b93c"/>
+            </linearGradient>
+          </defs>
+          <circle class="xp-ring-track" cx="26" cy="26" r="${r}"/>
+          <circle class="xp-ring-fill" cx="26" cy="26" r="${r}" stroke="url(#${gid})" stroke-dasharray="${circumference.toFixed(2)}" stroke-dashoffset="${offset}"/>
+        </svg>
+        ${renderAvatar(avatarId, frameId, 'avatar-sm', { online: o.online })}
+        <span class="header-xp-lvl-badge">${window.HokmI18n.toDigits(level)}</span>
+      </div>`;
+  }
+
   function renderCardBack(cardBackId) {
     switch (cardBackId) {
       case 'cb_yalda_pomegranate':
@@ -296,6 +331,7 @@ window.HokmArt = (function () {
     getAvatarArtSvg,
     getFrameSvg,
     renderAvatar,
+    renderAvatarWithXpRing,
     renderCardBack,
     renderPlayingCard,
     renderTableThumb,
