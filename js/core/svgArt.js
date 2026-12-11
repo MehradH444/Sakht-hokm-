@@ -38,7 +38,7 @@ window.HokmArt = (function () {
       modes_grid_gold: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="rgba(240,185,60,0.28)" stroke="#ffdd80" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
       target_gold: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><circle cx="12" cy="12" r="9" stroke="#f0b93c" stroke-width="1.8" opacity="0.75"/><circle cx="12" cy="12" r="5.2" stroke="#ffdd80" stroke-width="1.7"/><circle cx="12" cy="12" r="2" fill="#22e3b3"/></svg>`,
       sparkle_gold: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M12 2L14 8.5L20.5 10.5L14 12.5L12 19L10 12.5L3.5 10.5L10 8.5L12 2Z" fill="#ffdd80"/><path d="M18.5 15L19.4 17.6L22 18.5L19.4 19.4L18.5 22L17.6 19.4L15 18.5L17.6 17.6L18.5 15Z" fill="#22e3b3"/></svg>`,
-      play_tri: `<svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor"><path d="M6 4.2L16 10L6 15.8V4.2Z"/></svg>`,
+      play_tri: `<svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor"><path d="M14 4.2L4 10L14 15.8V4.2Z"/></svg>`,
 
       back: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>`,
       crown: `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18z"/></svg>`,
@@ -69,9 +69,7 @@ window.HokmArt = (function () {
               <stop offset="100%" stop-color="#b5740c"/>
             </linearGradient>
           </defs>
-          <!-- Ambient Gold Glow -->
           <circle cx="64" cy="58" r="44" fill="url(#hcGold)" opacity="0.14"/>
-          <!-- Back Card: Ace of Spades Royal Dark -->
           <g transform="translate(22 14) rotate(-14 28 42)">
             <rect x="0" y="0" width="56" height="80" rx="9" fill="url(#hcNavy)" stroke="url(#hcGold)" stroke-width="2"/>
             <rect x="4" y="4" width="48" height="72" rx="6" fill="none" stroke="url(#hcGold)" stroke-width="0.9" opacity="0.5"/>
@@ -79,7 +77,6 @@ window.HokmArt = (function () {
             <text x="10" y="29" fill="#ffdd80" font-size="11">♠</text>
             <text x="28" y="52" text-anchor="middle" fill="#ffdd80" font-size="28">♠</text>
           </g>
-          <!-- Front Card: Ace of Hearts Luxury Ivory -->
           <g transform="translate(52 16) rotate(11 28 42)">
             <rect x="0" y="0" width="56" height="80" rx="9" fill="url(#hcIvory)" stroke="url(#hcGold)" stroke-width="2.2"/>
             <rect x="4" y="4" width="48" height="72" rx="6" fill="none" stroke="#d9a132" stroke-width="0.9" opacity="0.45"/>
@@ -87,7 +84,6 @@ window.HokmArt = (function () {
             <text x="10" y="29" fill="#c81e3b" font-size="11">♥</text>
             <text x="28" y="53" text-anchor="middle" fill="#c81e3b" font-size="29">♥</text>
           </g>
-          <!-- Sparkles -->
           <path d="M18 22L20 27L25 29L20 31L18 36L16 31L11 29L16 27L18 22Z" fill="#fff4c4"/>
           <path d="M112 20L113.4 23.6L117 25L113.4 26.4L112 30L110.6 26.4L107 25L110.6 23.6L112 20Z" fill="#22e3b3"/>
         </svg>`;
@@ -97,9 +93,9 @@ window.HokmArt = (function () {
       return `
         <svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice" class="featured-poster-svg" aria-hidden="true">
           <defs>
-            <radialGradient id="pyGlow" cx="25%" cy="30%" r="65%">
-              <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.5"/>
-              <stop offset="55%" stop-color="#4c0519" stop-opacity="0.35"/>
+            <radialGradient id="pyGlow" cx="24%" cy="28%" r="60%">
+              <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.48"/>
+              <stop offset="55%" stop-color="#4c0519" stop-opacity="0.32"/>
               <stop offset="100%" stop-color="#0b1325" stop-opacity="0"/>
             </radialGradient>
             <linearGradient id="pyPom" x1="0" y1="0" x2="1" y2="1">
@@ -109,23 +105,20 @@ window.HokmArt = (function () {
             </linearGradient>
           </defs>
           <rect width="200" height="130" fill="url(#pyGlow)"/>
-          <!-- Persian Arch Silhouette -->
-          <path d="M18 130 V48 Q18 18 100 6 Q182 18 182 48 V130" fill="none" stroke="#ffd978" stroke-width="1" opacity="0.22"/>
-          <!-- Golden Crescent Moon -->
-          <path d="M40 22 A15 15 0 1 0 40 50 A12 12 0 1 1 40 22 Z" fill="#fde68a" opacity="0.88"/>
-          <!-- Glowing Pomegranate -->
-          <g transform="translate(36 68)">
-            <path d="M-8 -18 L-4 -27 L0 -21 L4 -27 L8 -18 Z" fill="#f59e0b"/>
-            <circle cx="0" cy="0" r="22" fill="url(#pyPom)" stroke="#ffd978" stroke-width="1.4" opacity="0.92"/>
-            <circle cx="-6" cy="-4" r="3" fill="#fda4af" opacity="0.9"/>
-            <circle cx="4" cy="-6" r="2.6" fill="#fecdd3" opacity="0.9"/>
-            <circle cx="0" cy="4" r="3.4" fill="#fda4af" opacity="0.9"/>
-            <circle cx="8" cy="3" r="2.4" fill="#ffe4e6" opacity="0.85"/>
+          <path d="M14 130 V44 Q14 14 100 5 Q186 14 186 44 V130" fill="none" stroke="#ffd978" stroke-width="0.9" opacity="0.2"/>
+          <!-- Top-Left Focal Zone (Cleanly Above Bottom Text) -->
+          <path d="M27 12 A11 11 0 1 0 27 32 A9 9 0 1 1 27 12 Z" fill="#fde68a" opacity="0.9"/>
+          <g transform="translate(50 42)">
+            <path d="M-6 -14 L-3 -21 L0 -16 L3 -21 L6 -14 Z" fill="#f59e0b"/>
+            <circle cx="0" cy="0" r="17" fill="url(#pyPom)" stroke="#ffd978" stroke-width="1.35"/>
+            <circle cx="-4.5" cy="-3" r="2.2" fill="#fda4af"/>
+            <circle cx="3.2" cy="-4.5" r="2" fill="#fecdd3"/>
+            <circle cx="0" cy="3" r="2.6" fill="#fda4af"/>
+            <circle cx="6" cy="2" r="1.9" fill="#ffe4e6"/>
           </g>
-          <!-- Night Stars -->
-          <circle cx="72" cy="24" r="1.6" fill="#fff4c4" opacity="0.8"/>
-          <circle cx="94" cy="18" r="1.2" fill="#ffd978" opacity="0.65"/>
-          <circle cx="62" cy="44" r="1.2" fill="#fda4af" opacity="0.7"/>
+          <circle cx="80" cy="18" r="1.5" fill="#fff4c4" opacity="0.85"/>
+          <circle cx="96" cy="28" r="1.2" fill="#ffd978" opacity="0.7"/>
+          <circle cx="24" cy="52" r="1.3" fill="#fda4af" opacity="0.75"/>
         </svg>`;
     }
 
@@ -133,9 +126,9 @@ window.HokmArt = (function () {
       return `
         <svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice" class="featured-poster-svg" aria-hidden="true">
           <defs>
-            <radialGradient id="plGlow" cx="25%" cy="25%" r="65%">
-              <stop offset="0%" stop-color="#f5c041" stop-opacity="0.38"/>
-              <stop offset="60%" stop-color="#143a5a" stop-opacity="0.25"/>
+            <radialGradient id="plGlow" cx="24%" cy="26%" r="60%">
+              <stop offset="0%" stop-color="#f5c041" stop-opacity="0.36"/>
+              <stop offset="60%" stop-color="#143a5a" stop-opacity="0.24"/>
               <stop offset="100%" stop-color="#071525" stop-opacity="0"/>
             </radialGradient>
             <linearGradient id="plGold" x1="0" y1="0" x2="0" y2="1">
@@ -145,16 +138,15 @@ window.HokmArt = (function () {
             </linearGradient>
           </defs>
           <rect width="200" height="130" fill="url(#plGlow)"/>
-          <!-- Podium Bars -->
-          <g transform="translate(18 48)" opacity="0.88">
-            <rect x="0" y="34" width="22" height="36" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="1"/>
-            <rect x="25" y="18" width="26" height="52" rx="5" fill="url(#plGold)" stroke="#fff4c4" stroke-width="1.2"/>
-            <rect x="54" y="42" width="22" height="28" rx="4" fill="#7c2d12" stroke="#fdba74" stroke-width="1"/>
-            <!-- Crown above Rank 1 -->
-            <path d="M27 12 L25 0 L33 6 L38 -4 L43 6 L51 0 L49 12 Z" fill="#ffdd80" stroke="#78350f" stroke-width="1"/>
+          <!-- Top-Left Compact Podium + Crown (Cleanly Above Bottom Text) -->
+          <g transform="translate(18 14)" opacity="0.92">
+            <rect x="0" y="24" width="18" height="24" rx="3.5" fill="#334155" stroke="#94a3b8" stroke-width="1"/>
+            <rect x="21" y="13" width="22" height="35" rx="4" fill="url(#plGold)" stroke="#fff4c4" stroke-width="1.2"/>
+            <rect x="46" y="30" width="18" height="18" rx="3.5" fill="#7c2d12" stroke="#fdba74" stroke-width="1"/>
+            <path d="M23 9 L21 0 L28 4.5 L32 -3 L36 4.5 L43 0 L41 9 Z" fill="#ffdd80" stroke="#78350f" stroke-width="0.9"/>
           </g>
-          <circle cx="88" cy="24" r="1.5" fill="#fff4c4" opacity="0.8"/>
-          <circle cx="18" cy="30" r="1.5" fill="#38bdf8" opacity="0.75"/>
+          <circle cx="94" cy="20" r="1.5" fill="#fff4c4" opacity="0.8"/>
+          <circle cx="86" cy="36" r="1.3" fill="#38bdf8" opacity="0.75"/>
         </svg>`;
     }
 
