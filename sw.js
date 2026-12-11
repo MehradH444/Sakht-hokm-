@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hokm-master-v1.0.0';
+const CACHE_NAME = 'hokm-master-v1.1.0';
 
 const CORE_ASSETS = [
   './',
@@ -61,19 +61,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  /* Network-First so GitHub Pages updates appear immediately, with full offline fallback */
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const networkFetch = fetch(req)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
-          }
-          return response;
-        })
-        .catch(() => cached);
-
-      return cached || networkFetch;
-    })
+    fetch(req)
+      .then((response) => {
+        if (response && response.status === 200 && response.type === 'basic') {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+        }
+        return response;
+      })
+      .catch(() => caches.match(req))
   );
 });
