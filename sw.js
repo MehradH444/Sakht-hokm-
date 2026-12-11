@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hokm-master-v1.2.0';
+const CACHE_NAME = 'hokm-master-v1.3.0';
 
 const CORE_ASSETS = [
   './',
@@ -60,7 +60,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  /* Strict Network-First (bypassing HTTP cache) for fresh GitHub Pages updates, with full offline fallback */
   event.respondWith(
     fetch(req, { cache: 'no-store' })
       .then((response) => {
