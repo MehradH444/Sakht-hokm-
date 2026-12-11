@@ -1,6 +1,34 @@
 window.HokmUI = (function () {
   let selectedTierId = 'normal';
   let activeSubpageCleanup = null;
+  let lastRenderedCoins = null;
+  let lastRenderedDiamonds = null;
+  let coinAnimFrame = null;
+  let diamondAnimFrame = null;
+
+  /* ==================== Smooth Number Counter ==================== */
+  function animateCounter(el, fromVal, toVal, formatter, durationMs, frameSetter) {
+    if (!el) return;
+    const start = performance.now();
+    const diff = toVal - fromVal;
+    const duration = durationMs || 440;
+
+    function step(now) {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(fromVal + diff * eased);
+      el.textContent = formatter(current);
+      if (progress < 1) {
+        const id = requestAnimationFrame(step);
+        if (frameSetter) frameSetter(id);
+      } else {
+        el.textContent = formatter(toVal);
+      }
+    }
+
+    const id = requestAnimationFrame(step);
+    if (frameSetter) frameSetter(id);
+  }
 
   /* ==================== Toast ==================== */
   function showToast(message, type) {
@@ -152,7 +180,7 @@ window.HokmUI = (function () {
     if (window.HokmApp) window.HokmApp.refreshAll();
   }
 
-  /* ==================== Top Header ==================== */
+  /* ==================== AAA Top Header ==================== */
   function renderHeader() {
     const header = document.getElementById('top-header');
     if (!header) return;
@@ -160,17 +188,32 @@ window.HokmUI = (function () {
     const rank = window.HokmI18n.getRankInfo(st.user.level);
     const unreadNotifs = window.HokmState.getUnreadNotifCount();
     const vipActive = window.HokmState.isVip();
+    const musicLive = Boolean(st.settings.music && st.music.enabled);
+
+    const nextXp = window.HokmI18n.xpForLevel(st.user.level);
+    const xpPct = Math.min(100, Math.max(4, Math.round((st.user.xp / nextXp) * 100)));
+
+    const coinsChanged = lastRenderedCoins !== null && lastRenderedCoins !== st.wallet.coins;
+    const diamondsChanged = lastRenderedDiamonds !== null && lastRenderedDiamonds !== st.wallet.diamonds;
+    const prevCoins = lastRenderedCoins !== null ? lastRenderedCoins : st.wallet.coins;
+    const prevDiamonds = lastRenderedDiamonds !== null ? lastRenderedDiamonds : st.wallet.diamonds;
 
     header.innerHTML = `
       <div class="header-row-top">
         <button class="header-user" id="hdr-profile-btn">
-          ${window.HokmArt.renderAvatar(st.equipped.avatar, st.equipped.frame, 'avatar-sm', { online: st.settings.privacy.showOnline })}
+          ${window.HokmArt.renderAvatarWithXpRing(
+            st.equipped.avatar,
+            st.equipped.frame,
+            xpPct,
+            st.user.level,
+            { online: st.settings.privacy.showOnline }
+          )}
           <div class="header-user-info">
             <div class="header-username-row">
               <span class="header-username">${st.user.name}</span>
               ${vipActive ? `<span class="tag-pill gold" style="padding:1px 5px;font-size:9px">VIP</span>` : ''}
             </div>
-            <span class="header-level">${window.HokmI18n.t('level')} ${window.HokmI18n.toDigits(st.user.level)} • ${rank.title}</span>
+            <span class="header-level">${rank.badge} ${window.HokmI18n.t('level')} ${window.HokmI18n.toDigits(st.user.level)} • ${rank.title}</span>
           </div>
         </button>
 
@@ -187,7 +230,7 @@ window.HokmUI = (function () {
           <button class="icon-btn" id="hdr-msg-btn" aria-label="پیام‌ها">
             ${window.HokmArt.icon('mail')}
           </button>
-          <button class="icon-btn gold-tint" id="hdr-music-btn" aria-label="جعبه موسیقی">
+          <button class="icon-btn gold-tint ${musicLive ? 'music-live' : ''}" id="hdr-music-btn" aria-label="جعبه موسیقی">
             ${window.HokmArt.icon('music')}
           </button>
         </div>
@@ -195,14 +238,14 @@ window.HokmUI = (function () {
 
       <div class="header-row-bottom">
         <div class="header-currencies">
-          <button class="currency-pill coins" id="hdr-coins-btn">
+          <button class="currency-pill coins ${coinsChanged ? 'value-bump' : ''}" id="hdr-coins-btn">
             ${window.HokmArt.icon('coin')}
-            <span>${window.HokmI18n.formatCompact(st.wallet.coins)}</span>
+            <span id="hdr-coins-val">${window.HokmI18n.formatCompact(prevCoins)}</span>
             <span class="currency-plus">+</span>
           </button>
-          <button class="currency-pill diamonds" id="hdr-diamonds-btn">
+          <button class="currency-pill diamonds ${diamondsChanged ? 'value-bump' : ''}" id="hdr-diamonds-btn">
             ${window.HokmArt.icon('diamond')}
-            <span>${window.HokmI18n.formatNumber(st.wallet.diamonds)}</span>
+            <span id="hdr-diamonds-val">${window.HokmI18n.formatNumber(prevDiamonds)}</span>
             <span class="currency-plus">+</span>
           </button>
         </div>
@@ -218,6 +261,37 @@ window.HokmUI = (function () {
           </button>
         </div>
       </div>`;
+
+    if (coinsChanged) {
+      if (coinAnimFrame) cancelAnimationFrame(coinAnimFrame);
+      animateCounter(
+        document.getElementById('hdr-coins-val'),
+        prevCoins,
+        st.wallet.coins,
+        window.HokmI18n.formatCompact,
+        460,
+        (id) => {
+          coinAnimFrame = id;
+        }
+      );
+    }
+
+    if (diamondsChanged) {
+      if (diamondAnimFrame) cancelAnimationFrame(diamondAnimFrame);
+      animateCounter(
+        document.getElementById('hdr-diamonds-val'),
+        prevDiamonds,
+        st.wallet.diamonds,
+        window.HokmI18n.formatNumber,
+        460,
+        (id) => {
+          diamondAnimFrame = id;
+        }
+      );
+    }
+
+    lastRenderedCoins = st.wallet.coins;
+    lastRenderedDiamonds = st.wallet.diamonds;
 
     document.getElementById('hdr-profile-btn').onclick = () => {
       window.HokmAudio.playSfx('click');
@@ -253,7 +327,7 @@ window.HokmUI = (function () {
     };
   }
 
-  /* ==================== Bottom Navigation ==================== */
+  /* ==================== AAA Duotone Bottom Navigation ==================== */
   function renderBottomNav(activeTab) {
     const nav = document.getElementById('bottom-nav');
     if (!nav) return;
@@ -268,14 +342,16 @@ window.HokmUI = (function () {
     ];
 
     nav.innerHTML = tabs
-      .map(
-        (tb) => `
-        <button class="nav-item ${activeTab === tb.id ? 'active' : ''}" data-nav-tab="${tb.id}">
-          ${window.HokmArt.icon(tb.icon)}
+      .map((tb) => {
+        const isActive = activeTab === tb.id;
+        const iconSvg = window.HokmArt.icon(isActive ? tb.icon + '_active' : tb.icon);
+        return `
+        <button class="nav-item ${isActive ? 'active' : ''}" data-nav-tab="${tb.id}">
+          <span class="nav-icon-wrap">${iconSvg}</span>
           <span class="nav-label">${tb.label}</span>
           ${tb.dot ? `<span class="nav-dot"></span>` : ''}
-        </button>`
-      )
+        </button>`;
+      })
       .join('');
 
     nav.querySelectorAll('[data-nav-tab]').forEach((btn) => {
