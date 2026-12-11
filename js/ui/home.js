@@ -201,7 +201,7 @@ window.HokmHome = (function () {
           <div class="featured-card-content">
             <span class="tag-pill gold" style="align-self:flex-start">فصل ۷ • ویژه</span>
             <div>
-              <h4>فصل جدید آغاز شد: فصل یلدا</h4>
+              <h4>فصل جدید: شب یلدا</h4>
               <p>۱۱ آیتم ویژه و کلکسیونی</p>
             </div>
           </div>
