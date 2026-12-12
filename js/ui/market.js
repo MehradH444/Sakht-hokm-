@@ -90,7 +90,7 @@ window.HokmMarket = (function () {
     if (category === 'cardFace') {
       const sampleCard = isLarge
         ? { suit: 'hearts', rank: 'K', value: 13 }
-        : { suit: 'hearts', rank: 'A', value: 14 };
+        : { suit: 'hearts', rank: 'K', value: 13 };
       return `
         <div class="mkt-card-float face-float ${isLarge ? 'lg' : ''}">
           ${window.HokmArt.renderPlayingCard(sampleCard, item.id, true)}
