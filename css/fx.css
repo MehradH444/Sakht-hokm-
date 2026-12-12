@@ -1,0 +1,162 @@
+/* ==========================================================
+   PHASE 1 — MAX-LEVEL GRAPHICS LAYER & QUALITY TIERS
+========================================================== */
+.fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 95;
+}
+
+/* ==========================================================
+   GRAPHICS QUALITY SELECTOR CARD (IN SETTINGS)
+========================================================== */
+.gfx-quality-card {
+  padding: 13px;
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(circle at 88% 12%, rgba(240, 185, 60, 0.2) 0%, transparent 55%),
+    linear-gradient(155deg, rgba(20, 44, 70, 0.96) 0%, rgba(9, 21, 36, 0.99) 100%);
+  border: 1px solid rgba(255, 217, 120, 0.42);
+  margin-bottom: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 244, 201, 0.18), 0 8px 22px rgba(0, 0, 0, 0.36);
+}
+
+.gfx-tier-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.gfx-tier-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 13px;
+  background: rgba(5, 14, 25, 0.72);
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-secondary);
+  text-align: center;
+  transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.gfx-tier-btn:active {
+  transform: scale(0.95);
+}
+
+.gfx-tier-btn.active {
+  border-color: var(--gold-light);
+  background: linear-gradient(165deg, rgba(240, 185, 60, 0.24) 0%, rgba(18, 38, 62, 0.96) 100%);
+  color: var(--gold-pale);
+  box-shadow: 0 0 18px rgba(240, 185, 60, 0.28);
+}
+
+.gfx-tier-icon {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.gfx-tier-name {
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.gfx-tier-sub {
+  font-size: 9.5px;
+  color: var(--text-muted);
+}
+
+.gfx-tier-btn.active .gfx-tier-sub {
+  color: var(--gold-light);
+}
+
+/* ==========================================================
+   TIER: SMOOTH (BATTERY & LOW-END 60FPS MODE)
+========================================================== */
+html[data-gfx="smooth"] .top-header,
+html[data-gfx="smooth"] .bottom-nav,
+html[data-gfx="smooth"] .scoreboard-card,
+html[data-gfx="smooth"] .bottom-player-dock,
+html[data-gfx="smooth"] .table-status-capsule,
+html[data-gfx="smooth"] .modal-layer,
+html[data-gfx="smooth"] .table-result-overlay {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-gfx="smooth"] .hero-play-btn::after,
+html[data-gfx="smooth"] .qp-find-btn::after,
+html[data-gfx="smooth"] .vip-royal-card::after,
+html[data-gfx="smooth"] .quick-play-art {
+  animation: none !important;
+}
+
+/* ==========================================================
+   TIER: ULTRA (MAX-LEVEL SPECULAR SHADERS & DEPTH)
+========================================================== */
+html[data-gfx="ultra"] .top-header {
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 224, 130, 0.34),
+    0 12px 30px rgba(0, 0, 0, 0.55);
+}
+
+html[data-gfx="ultra"] .bottom-nav {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 130, 0.28),
+    0 -10px 28px rgba(0, 0, 0, 0.58);
+}
+
+/* Micro-textured Royal Velvet & Specular Rim on Inner Table */
+html[data-gfx="ultra"] .inner-table-felt {
+  box-shadow:
+    inset 0 0 64px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 248, 220, 0.52),
+    0 22px 54px rgba(0, 0, 0, 0.72),
+    0 0 0 5px rgba(240, 185, 60, 0.18),
+    0 0 28px rgba(240, 185, 60, 0.16);
+}
+
+html[data-gfx="ultra"] .inner-table-felt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 32px;
+  pointer-events: none;
+  opacity: 0.09;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.38) 0.65px, transparent 0.65px),
+    radial-gradient(rgba(255, 221, 128, 0.28) 0.65px, transparent 0.65px);
+  background-size: 10px 10px;
+  background-position: 0 0, 5px 5px;
+}
+
+/* Specular Gloss & Tactile Lift on Playing Cards */
+html[data-gfx="ultra"] .playing-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.04) 38%, transparent 56%, rgba(0, 0, 0, 0.06) 100%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+html[data-gfx="ultra"] .hand-card-wrap.selected {
+  filter: drop-shadow(0 16px 26px rgba(240, 185, 60, 0.92));
+}
+
+/* Specular Top-Rim Reflections on Luxury Cards */
+html[data-gfx="ultra"] .quick-play-hero,
+html[data-gfx="ultra"] .reward-card,
+html[data-gfx="ultra"] .mode-card,
+html[data-gfx="ultra"] .market-item,
+html[data-gfx="ultra"] .aaa-tourney-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 220, 0.22),
+    0 12px 26px rgba(0, 0, 0, 0.44);
+}
