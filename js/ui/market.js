@@ -430,13 +430,20 @@ window.HokmMarket = (function () {
         ${tickets
           .map((tk) => {
             const isDia = (tk.currency || 'coins') === 'diamonds';
+            const tkCount =
+              tk.tickets ||
+              tk.quantity ||
+              tk.qty ||
+              tk.amount ||
+              tk.count ||
+              (String(tk.id || '').includes('10') || String(tk.name || '').includes('۱۰') ? 10 : String(tk.id || '').includes('5') ? 5 : 1);
             return `
               <div class="market-item mkt-rarity-epic">
                 <div class="market-item-thumb">
                   <div class="mkt-thumb-glow glow-epic"></div>
                   <div class="mkt-ticket-visual">
                     ${window.HokmArt.icon('ticket')}
-                    <span class="mkt-ticket-qty">×${window.HokmI18n.toDigits(tk.qty || tk.amount || tk.count || 1)}</span>
+                    <span class="mkt-ticket-qty" dir="ltr">×${window.HokmI18n.toDigits(tkCount)}</span>
                   </div>
                 </div>
                 <div class="market-item-name">${tk.name || tk.title || 'بلیط تورنمنت'}</div>
