@@ -149,6 +149,7 @@ window.HokmEngine = (function () {
       customWinCoins: config.customWinCoins || null,
       players: config.players,
       hands: [[], [], [], []],
+      voidSuits: [new Set(), new Set(), new Set(), new Set()],
       deck: [],
       hakemSeat: 0,
       turnSeat: 0,
@@ -238,6 +239,7 @@ window.HokmEngine = (function () {
     clearTurnTimer();
     match.deck = createShuffledDeck();
     match.hands = [[], [], [], []];
+    match.voidSuits = [new Set(), new Set(), new Set(), new Set()];
     match.trumpSuit = null;
     match.trick = [];
     match.sweepDir = null;
@@ -409,7 +411,10 @@ window.HokmEngine = (function () {
           trick: match.trick,
           trumpSuit: match.trumpSuit,
           playedCards: match.playedCards,
-          hakemSeat: match.hakemSeat
+          hakemSeat: match.hakemSeat,
+          voidSuits: match.voidSuits,
+          tricksUs: match.tricksUs,
+          tricksThem: match.tricksThem
         });
         if (autoCard) {
           emitEvent('auto_timeout', { action: 'card', card: autoCard });
@@ -429,7 +434,10 @@ window.HokmEngine = (function () {
           trick: match.trick,
           trumpSuit: match.trumpSuit,
           playedCards: match.playedCards,
-          hakemSeat: match.hakemSeat
+          hakemSeat: match.hakemSeat,
+          voidSuits: match.voidSuits,
+          tricksUs: match.tricksUs,
+          tricksThem: match.tricksThem
         });
         if (card) {
           playCard(seat, card.id);
@@ -450,6 +458,14 @@ window.HokmEngine = (function () {
     const chosenCard = hand[cardIdx];
     if (!legal.some((c) => c.id === chosenCard.id)) {
       return { ok: false, msg: 'باید خال زمینه (' + window.HokmI18n.t('suit_' + match.trick[0].card.suit) + ') را بیایید!' };
+    }
+
+    // Record void suit for Grandmaster AI card counting
+    if (match.trick.length > 0) {
+      const leadSuit = match.trick[0].card.suit;
+      if (chosenCard.suit !== leadSuit && match.voidSuits[seat]) {
+        match.voidSuits[seat].add(leadSuit);
+      }
     }
 
     if (seat === 0) clearTurnTimer();
@@ -620,6 +636,7 @@ window.HokmEngine = (function () {
       targetHands: match.targetHands,
       isSpectate: match.isSpectate,
       isTournament: match.isTournament,
+      matchStats: Object.assign({}, match.matchStats),
       rewardOutcome
     };
 
