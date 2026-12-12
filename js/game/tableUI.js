@@ -277,7 +277,7 @@ window.HokmTableUI = (function () {
   }
 
   /* ==========================================================
-     AAA GAMEPLAY TABLE SCREEN (PART 4)
+     AAA GAMEPLAY TABLE SCREEN (PART 4 POLISHED + PART 5 CARDS)
   ========================================================== */
   function openTable(matchConfig) {
     menuOpen = false;
@@ -478,15 +478,15 @@ window.HokmTableUI = (function () {
     );
 
     const total = hand.length;
-    const maxSpread = Math.min(308, Math.max(110, (total - 1) * 25.5));
-    const maxAngle = Math.min(20, (total - 1) * 1.75);
+    const maxSpread = Math.min(302, Math.max(106, (total - 1) * 24.8));
+    const maxAngle = Math.min(15, (total - 1) * 1.35);
 
     return hand
       .map((card, idx) => {
         const ratio = total === 1 ? 0 : idx / (total - 1) - 0.5;
         const tx = Math.round(ratio * maxSpread) - 33;
         const angle = (ratio * maxAngle * 2).toFixed(1);
-        const arcDrop = Math.round(Math.pow(Math.abs(ratio) * 2, 2) * 11);
+        const arcDrop = Math.round(Math.pow(Math.abs(ratio) * 2, 2) * 6);
         const isSelected = selectedCardId === card.id;
         const liftY = isSelected ? -26 : 0;
         const isPlayable = !isMyTurn || legalIds.has(card.id);
@@ -743,7 +743,6 @@ window.HokmTableUI = (function () {
             ${
               menuOpen
                 ? `<div class="table-menu-dropdown">
-                     <button class="table-menu-item" id="btn-menu-close" title="بستن منو">✕</button>
                      <button class="table-menu-item ${musicOn ? 'music-on' : 'muted'}" id="btn-menu-music" title="موسیقی">${musicOn ? '♪' : '🔇'}</button>
                      ${!match.isSpectate ? `<button class="table-menu-item" id="btn-menu-chat" title="عبارت‌ها">💬</button>` : ''}
                      <button class="table-menu-item exit" id="btn-menu-exit" title="خروج از میز">🚪</button>
@@ -821,14 +820,6 @@ window.HokmTableUI = (function () {
       menuBtn.onclick = () => {
         window.HokmAudio.playSfx('click');
         menuOpen = !menuOpen;
-        renderTable(match);
-      };
-    }
-
-    const closeMenuBtn = document.getElementById('btn-menu-close');
-    if (closeMenuBtn) {
-      closeMenuBtn.onclick = () => {
-        menuOpen = false;
         renderTable(match);
       };
     }
