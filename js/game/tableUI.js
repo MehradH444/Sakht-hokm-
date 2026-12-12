@@ -11,11 +11,12 @@ window.HokmTableUI = (function () {
   let activeBubbles = {};
   let lastLaunchConfig = null;
 
-  /* Part 6B: Post-match social interaction & Skill delta tracking */
+  /* Part 6B & Part 8: Post-match social + Multi-stage Tournament Bracket hook */
   let matchStartSkill = null;
   let postMatchReactions = {};
   let postMatchFriends = {};
   let partnerLikedBack = false;
+  let activeTournamentMeta = null;
 
   const TIMER_RING_R = 26;
   const TIMER_RING_C = 2 * Math.PI * TIMER_RING_R;
@@ -106,7 +107,7 @@ window.HokmTableUI = (function () {
   }
 
   /* ==========================================================
-     AAA CINEMATIC MATCHMAKING SCREEN (PART 3 PRESERVED)
+     AAA CINEMATIC MATCHMAKING SCREEN (PART 3 + PART 8 TOURNEY STAGE)
   ========================================================== */
   function startMatchmaking(config) {
     const st = window.HokmState.get();
@@ -119,6 +120,7 @@ window.HokmTableUI = (function () {
     }
 
     lastLaunchConfig = Object.assign({}, config, { tier, entryCoins: entryCost });
+    activeTournamentMeta = config.tournamentMeta || null;
     clearMatchmakingTimers();
 
     const bots = config.customBots || window.HokmWorld.pickMatchBots(3);
@@ -141,6 +143,12 @@ window.HokmTableUI = (function () {
     mmLayer.setAttribute('aria-hidden', 'false');
 
     function getStatusHint(foundCount) {
+      if (activeTournamentMeta) {
+        if (foundCount < 4) {
+          return 'آماده‌سازی میز ' + activeTournamentMeta.stageLabel + ' در ' + activeTournamentMeta.tourneyName + '...';
+        }
+        return 'حریفان مرحله ' + activeTournamentMeta.stageLabel + ' آماده شدند! ورود به میز...';
+      }
       if (foundCount === 1) {
         return 'هم‌سطح‌یابی هوشمند بر اساس مهارت ' + window.HokmI18n.formatNumber(st.stats.skill) + '...';
       }
@@ -182,7 +190,10 @@ window.HokmTableUI = (function () {
     }
 
     function renderMM() {
-      const tierLabel = config.customTitle || (window.HokmI18n.getLang() === 'fa' ? tier.nameFa : tier.nameEn);
+      const tierLabel =
+        (activeTournamentMeta && activeTournamentMeta.tourneyName + ' • ' + activeTournamentMeta.stageLabel) ||
+        config.customTitle ||
+        (window.HokmI18n.getLang() === 'fa' ? tier.nameFa : tier.nameEn);
       const foundCount = foundFlags.filter(Boolean).length;
       const crestIcon = config.isTournament
         ? window.HokmArt.icon('mode_trophy')
@@ -199,7 +210,13 @@ window.HokmTableUI = (function () {
                 <span class="mm-crest-title">${tierLabel}</span>
                 <span class="mm-crest-sub">
                   ${window.HokmI18n.toDigits(config.targetHands || tier.hands)} ${window.HokmI18n.t('hands')}
-                  ${entryCost > 0 ? ' • ورودی ' + window.HokmI18n.formatNumber(entryCost) + ' سکه' : ' • میز دوستانه'}
+                  ${
+                    config.isTournament
+                      ? ' • مسابقه حذفی جام'
+                      : entryCost > 0
+                      ? ' • ورودی ' + window.HokmI18n.formatNumber(entryCost) + ' سکه'
+                      : ' • میز دوستانه'
+                  }
                 </span>
               </div>
             </div>
@@ -268,7 +285,7 @@ window.HokmTableUI = (function () {
           window.HokmAudio.playSfx('notify');
         }
         renderMM();
-      }, 850 + i * 820);
+      }, 750 + i * 740);
       mmTimeouts.push(t);
     });
 
@@ -285,18 +302,20 @@ window.HokmTableUI = (function () {
         isSpectate: false,
         isTournament: Boolean(config.isTournament),
         isPrivate: Boolean(config.isPrivate),
-        tournamentName: config.tournamentName || null,
+        tournamentName: config.tournamentName || (activeTournamentMeta && activeTournamentMeta.tourneyName) || null,
+        tournamentMeta: activeTournamentMeta,
         tier,
         targetHands: config.targetHands || tier.hands,
-        customWinCoins: config.customWinCoins || null,
+        customWinCoins: config.customWinCoins !== undefined ? config.customWinCoins : null,
         players
       });
-    }, 3600);
+    }, 3200);
     mmTimeouts.push(launchTimer);
   }
 
   function cancelMatchmaking() {
     clearMatchmakingTimers();
+    activeTournamentMeta = null;
     const mmLayer = document.getElementById('matchmaking-layer');
     mmLayer.classList.add('hidden');
     mmLayer.setAttribute('aria-hidden', 'true');
@@ -307,6 +326,7 @@ window.HokmTableUI = (function () {
   ========================================================== */
   function startSpectate(liveTable) {
     lastLaunchConfig = null;
+    activeTournamentMeta = null;
     const tierObj =
       window.HokmCatalog.QUICK_PLAY_TIERS.find((t) => t.id === liveTable.tier) ||
       window.HokmCatalog.QUICK_PLAY_TIERS[0];
@@ -323,7 +343,7 @@ window.HokmTableUI = (function () {
   }
 
   /* ==========================================================
-     AAA GAMEPLAY TABLE SCREEN (PARTS 4, 5 & 6 POLISHED)
+     AAA GAMEPLAY TABLE SCREEN (PARTS 4, 5, 6 & 8)
   ========================================================== */
   function openTable(matchConfig) {
     menuOpen = false;
@@ -333,6 +353,7 @@ window.HokmTableUI = (function () {
     postMatchReactions = {};
     postMatchFriends = {};
     partnerLikedBack = false;
+    activeTournamentMeta = matchConfig.tournamentMeta || activeTournamentMeta || null;
 
     const st = window.HokmState.get();
     matchStartSkill = st && st.stats ? st.stats.skill : 1500;
@@ -369,6 +390,7 @@ window.HokmTableUI = (function () {
     postMatchReactions = {};
     postMatchFriends = {};
     partnerLikedBack = false;
+    activeTournamentMeta = null;
 
     const tableLayer = document.getElementById('table-layer');
     tableLayer.classList.add('hidden');
@@ -649,7 +671,7 @@ window.HokmTableUI = (function () {
   }
 
   /* ==========================================================
-     PART 6B POLISHED: FULL-SCREEN INTERACTIVE POST-MATCH CEREMONY
+     POST-MATCH CEREMONY OVERLAY (STANDARD + TOURNAMENT BRACKET)
   ========================================================== */
   function renderResultOverlay(match) {
     const res = match.resultSummary;
@@ -660,6 +682,42 @@ window.HokmTableUI = (function () {
     const skillDelta = matchStartSkill !== null ? curSkill - matchStartSkill : (res.won ? 18 : -8);
     const skillSign = skillDelta >= 0 ? '+' : '−';
     const skillAbs = Math.abs(skillDelta);
+    const tm = activeTournamentMeta;
+
+    let headline = res.isSpectate
+      ? res.won
+        ? 'تیم پایین و بالا برنده شد!'
+        : 'تیم چپ و راست برنده شد!'
+      : res.won
+      ? 'پیروزی باشکوه!'
+      : 'این بازی را واگذار کردید';
+
+    let tourneyBadgeHtml = '';
+    if (tm && !res.isSpectate) {
+      if (res.won) {
+        if (tm.stageIndex === 0) {
+          headline = 'صعود به نیمه‌نهایی!';
+          tourneyBadgeHtml = `<div class="tag-pill gold mb-2">🏆 ${tm.tourneyName} • برد یک‌چهارم نهایی</div>`;
+        } else if (tm.stageIndex === 1) {
+          headline = 'صعود به فینال جام!';
+          tourneyBadgeHtml = `<div class="tag-pill gold mb-2">🔥 ${tm.tourneyName} • فینالیست شدید!</div>`;
+        } else {
+          headline = 'قهرمان جام شدید! 🥇';
+          tourneyBadgeHtml = `<div class="tag-pill gold mb-2">👑 ${tm.tourneyName} • مدال طلا و جایزه اول</div>`;
+        }
+      } else {
+        if (tm.stageIndex === 2) {
+          headline = 'نایب‌قهرمان جام! 🥈';
+          tourneyBadgeHtml = `<div class="tag-pill blue mb-2">🥈 ${tm.tourneyName} • مدال نقره فینال</div>`;
+        } else if (tm.stageIndex === 1) {
+          headline = 'پایان در نیمه‌نهایی! 🥉';
+          tourneyBadgeHtml = `<div class="tag-pill gold mb-2">🥉 ${tm.tourneyName} • مدال برنز جام</div>`;
+        } else {
+          headline = 'حذف در یک‌چهارم نهایی';
+          tourneyBadgeHtml = `<div class="tag-pill red mb-2">${tm.tourneyName} • یک‌چهارم نهایی</div>`;
+        }
+      }
+    }
 
     const otherSeats = [
       { seat: 2, role: 'یار شما', roleClass: 'partner' },
@@ -726,15 +784,8 @@ window.HokmTableUI = (function () {
           <div class="result-crest-glow">
             ${res.won ? window.HokmArt.icon('mode_trophy') : `<span class="result-defeat-spade">♠</span>`}
           </div>
-          <h2 class="result-title">${
-            res.isSpectate
-              ? res.won
-                ? 'تیم پایین و بالا برنده شد!'
-                : 'تیم چپ و راست برنده شد!'
-              : res.won
-              ? 'پیروزی باشکوه!'
-              : 'این بازی را واگذار کردید'
-          }</h2>
+          ${tourneyBadgeHtml}
+          <h2 class="result-title">${headline}</h2>
 
           <div class="result-score-pill">
             <span class="rsp-us">ما ${window.HokmI18n.toDigits(res.scoreUs)}</span>
@@ -780,14 +831,21 @@ window.HokmTableUI = (function () {
 
           <div class="flex gap-2 mt-3">
             ${
-              !res.isSpectate && lastLaunchConfig
-                ? `<button class="btn btn-gold result-rematch-btn" style="flex:1.2" id="btn-rematch">
-                     <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13.2 2L4.5 13.4H11.5L10.3 22L19.5 10.6H12.5L13.2 2Z"/></svg>
-                     <span>بازی مجدد</span>
+              tm && !res.isSpectate
+                ? `<button class="btn btn-gold result-rematch-btn" style="flex:1" id="btn-tourney-continue">
+                     <span>${res.won && tm.stageIndex < 2 ? 'ادامه به مرحله بعد در نمودار جام 🏆' : 'مشاهده نتیجه و مدال در نمودار جام 🏆'}</span>
                    </button>`
-                : ''
+                : `
+                  ${
+                    !res.isSpectate && lastLaunchConfig
+                      ? `<button class="btn btn-gold result-rematch-btn" style="flex:1.2" id="btn-rematch">
+                           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13.2 2L4.5 13.4H11.5L10.3 22L19.5 10.6H12.5L13.2 2Z"/></svg>
+                           <span>بازی مجدد</span>
+                         </button>`
+                      : ''
+                  }
+                  <button class="btn btn-ghost" style="flex:1" id="btn-back-home">بازگشت به خانه</button>`
             }
-            <button class="btn btn-ghost" style="flex:1" id="btn-back-home">بازگشت به خانه</button>
           </div>
         </div>
       </div>`;
@@ -835,6 +893,11 @@ window.HokmTableUI = (function () {
                  <span class="live-dot pulse-dot"></span>
                  <span>تماشای زنده${match.tournamentName ? ' • ' + match.tournamentName : ''}</span>
                  <button class="btn btn-danger btn-xs" id="btn-exit-spectate">خروج</button>
+               </div>`
+            : activeTournamentMeta
+            ? `<div class="spectate-banner-bar" style="border-color:rgba(255,217,120,0.65);color:var(--gold-pale)">
+                 <span>🏆</span>
+                 <span>${activeTournamentMeta.stageLabel}</span>
                </div>`
             : ''
         }
@@ -996,10 +1059,18 @@ window.HokmTableUI = (function () {
         } else {
           window.HokmUI.openConfirmModal({
             title: 'خروج از میز بازی',
-            message: 'آیا مطمئن هستید می‌خواهید این بازی را ترک کنید؟ ورودی میز بازگردانده نمی‌شود.',
+            message: activeTournamentMeta
+              ? 'با خروج از میز، این مرحله تورنمنت را واگذار خواهید کرد. مطمئن هستید؟'
+              : 'آیا مطمئن هستید می‌خواهید این بازی را ترک کنید؟ ورودی میز بازگردانده نمی‌شود.',
             confirmText: 'بله، خروج',
             danger: true,
-            onConfirm: () => closeTable()
+            onConfirm: () => {
+              const tm = activeTournamentMeta;
+              closeTable();
+              if (tm && typeof tm.onStageComplete === 'function') {
+                tm.onStageComplete({ won: false, scoreUs: 0, scoreThem: match.targetHands || 2, forfeited: true });
+              }
+            }
           });
         }
       };
@@ -1120,6 +1191,23 @@ window.HokmTableUI = (function () {
         renderTable(match);
       };
     });
+
+    const tourneyContinueBtn = document.getElementById('btn-tourney-continue');
+    if (tourneyContinueBtn) {
+      tourneyContinueBtn.onclick = () => {
+        window.HokmAudio.playSfx('hokm');
+        const tm = activeTournamentMeta;
+        const summary = match.resultSummary;
+        closeTable();
+        if (tm && typeof tm.onStageComplete === 'function') {
+          tm.onStageComplete({
+            won: Boolean(summary && summary.won),
+            scoreUs: summary ? summary.scoreUs : 0,
+            scoreThem: summary ? summary.scoreThem : 0
+          });
+        }
+      };
+    }
 
     const rematchBtn = document.getElementById('btn-rematch');
     if (rematchBtn) {
