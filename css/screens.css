@@ -2602,8 +2602,8 @@
   width: 118px;
   height: 170px;
   transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
   transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.65));
 }
 
 .inspector-3d-card.is-flipped {
@@ -2617,6 +2617,11 @@
   -webkit-backface-visibility: hidden;
   border-radius: 12px;
   overflow: hidden;
+  box-shadow: 0 16px 28px rgba(0, 0, 0, 0.65);
+}
+
+.inspector-card-side.front {
+  transform: rotateY(0deg);
 }
 
 .inspector-card-side.back {
