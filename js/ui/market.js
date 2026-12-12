@@ -1,6 +1,7 @@
 window.HokmMarket = (function () {
   let activeTab = 'seasonal';
   let seasonalFilter = 'all';
+  let cosmeticRarityFilter = 'all';
   let seasonalCountdownSec = 41 * 86400 + 14 * 3600 + 28 * 60 + 45;
   let lastTabsScrollLeft = 0;
 
@@ -505,10 +506,42 @@ window.HokmMarket = (function () {
     const cfg = configMap[category];
     if (!cfg) return '';
 
+    const totalCnt = cfg.list.length;
+    const ownedCnt = cfg.list.filter((it) => window.HokmState.isOwned(category, it.id)).length;
+    const pct = Math.round((ownedCnt / Math.max(1, totalCnt)) * 100);
+    const showFilter = totalCnt > 6;
+    const filteredList = showFilter && cosmeticRarityFilter !== 'all'
+      ? cfg.list.filter((it) => (it.rarity || 'common') === cosmeticRarityFilter)
+      : cfg.list;
+
+    const rFilters = [
+      { id: 'all', label: 'همه (' + window.HokmI18n.toDigits(totalCnt) + ')' },
+      { id: 'legendary', label: 'افسانه‌ای' },
+      { id: 'epic', label: 'حماسی' },
+      { id: 'special', label: 'خاص' },
+      { id: 'rare', label: 'کمیاب' },
+      { id: 'common', label: 'معمولی' }
+    ];
+
+    const filterBlock = showFilter
+      ? `
+        <div class="mkt-collection-bar mb-2">
+          <div class="flex items-center justify-between fs-11 mb-1">
+            <span class="fw-800 text-gold">کلکسیون ${cfg.label} شما</span>
+            <span class="fw-800">${window.HokmI18n.toDigits(ownedCnt)} از ${window.HokmI18n.toDigits(totalCnt)}</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="chips-scroll">
+          ${rFilters.map((rf) => `<button class="chip ${cosmeticRarityFilter === rf.id ? 'active' : ''}" data-cfilter="${rf.id}">${rf.label}</button>`).join('')}
+        </div>`
+      : '';
+
     return `
       ${renderEquippedShowcase(category, cfg.label)}
+      ${filterBlock}
       <div class="market-grid">
-        ${cfg.list.map((item) => renderCosmeticCard(category, item)).join('')}
+        ${filteredList.map((item) => renderCosmeticCard(category, item)).join('')}
       </div>`;
   }
 
@@ -716,6 +749,7 @@ window.HokmMarket = (function () {
   /* ==================== MAIN MARKET RENDERER ==================== */
   function open(tabId) {
     if (tabId && TABS.some((t) => t.id === tabId)) {
+      if (activeTab !== tabId) cosmeticRarityFilter = 'all';
       activeTab = tabId;
     }
 
@@ -764,6 +798,14 @@ window.HokmMarket = (function () {
             window.HokmAudio.playSfx('click');
             if (ribbon) lastTabsScrollLeft = ribbon.scrollLeft;
             open(btn.getAttribute('data-mkt-tab'));
+          };
+        });
+
+        bodyEl.querySelectorAll('[data-cfilter]').forEach((btn) => {
+          btn.onclick = () => {
+            window.HokmAudio.playSfx('click');
+            cosmeticRarityFilter = btn.getAttribute('data-cfilter');
+            open(activeTab);
           };
         });
 
