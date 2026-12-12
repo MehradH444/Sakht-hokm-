@@ -1,9 +1,9 @@
 window.HokmFX = (function () {
   const STORAGE_KEY = 'hokm_gfx_quality_v1';
   const PRESETS = {
-    smooth: { id: 'smooth', label: 'روان', motes: 0, burstScale: 0.35, tapGlint: false },
-    high: { id: 'high', label: 'بالا', motes: 14, burstScale: 0.75, tapGlint: false },
-    ultra: { id: 'ultra', label: 'مکس الترا', motes: 26, burstScale: 1.0, tapGlint: true }
+    smooth: { id: 'smooth', label: 'روان', motes: 0, burstScale: 0.35, tapGlint: false, tilt3d: false },
+    high: { id: 'high', label: 'بالا', motes: 12, burstScale: 0.75, tapGlint: false, tilt3d: false },
+    ultra: { id: 'ultra', label: 'مکس الترا', motes: 22, burstScale: 1.0, tapGlint: true, tilt3d: true }
   };
 
   let quality = 'ultra';
@@ -15,6 +15,7 @@ window.HokmFX = (function () {
   let rafId = null;
   let lastTs = 0;
   let initialized = false;
+  let activeTiltEl = null;
 
   let ambientMotes = [];
   let particles = [];
@@ -52,13 +53,13 @@ window.HokmFX = (function () {
       ambientMotes.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        r: 1.1 + Math.random() * 2.1,
-        vy: -(8 + Math.random() * 14),
-        vx: (Math.random() - 0.5) * 6,
+        r: 2.2 + Math.random() * 3.6,
+        vy: -(6 + Math.random() * 11),
+        vx: (Math.random() - 0.5) * 5,
         phase: Math.random() * Math.PI * 2,
-        phaseSpeed: 1.2 + Math.random() * 1.6,
-        baseAlpha: isEmerald ? 0.28 : 0.36,
-        color: isEmerald ? '#22e3b3' : '#ffdd80'
+        phaseSpeed: 1.0 + Math.random() * 1.4,
+        baseAlpha: isEmerald ? 0.24 : 0.3,
+        rgb: isEmerald ? '34, 227, 179' : '255, 221, 128'
       });
     }
   }
@@ -87,6 +88,7 @@ window.HokmFX = (function () {
     quality = nextQ;
     saveQuality(quality);
     document.documentElement.setAttribute('data-gfx', quality);
+    clearTilt();
     resize();
     ensureLoop();
     return quality;
@@ -157,7 +159,6 @@ window.HokmFX = (function () {
       }
       addSparks(cx, cy, Math.round(24 * scale), ['#fff6d6', '#f5c041', '#22e3b3']);
     } else if (type === 'cut_impact') {
-      /* Trump Cut (بُرِش با حکم) Impact Shockwave */
       rings.push({
         x: cx,
         y: cy,
@@ -181,7 +182,6 @@ window.HokmFX = (function () {
       addSparks(cx, cy, Math.round(22 * scale), ['#22e3b3', '#fff6d6', '#f5c041'], 220);
       pulseTableImpact();
     } else if (type === 'kot_explosion') {
-      /* Kot / Hakem-Kot Royal Celebration */
       rings.push({
         x: cx,
         y: cy,
@@ -262,6 +262,9 @@ window.HokmFX = (function () {
     }
   }
 
+  /* ==========================================================
+     60FPS RENDER LOOP (SOFT CINEMATIC BOKEH + BURSTS)
+  ========================================================== */
   function step(ts) {
     if (document.hidden) {
       rafId = null;
@@ -273,29 +276,33 @@ window.HokmFX = (function () {
 
     ctx.clearRect(0, 0, width, height);
 
+    /* 1. Soft Cinematic Bokeh Light Motes */
     for (let i = 0; i < ambientMotes.length; i++) {
       const m = ambientMotes[i];
       m.phase += m.phaseSpeed * dt;
       m.y += m.vy * dt;
-      m.x += (m.vx + Math.sin(m.phase) * 7) * dt;
+      m.x += (m.vx + Math.sin(m.phase) * 6) * dt;
 
-      if (m.y < -8) {
-        m.y = height + 8;
+      if (m.y < -12) {
+        m.y = height + 12;
         m.x = Math.random() * width;
       }
-      if (m.x < -8) m.x = width + 8;
-      if (m.x > width + 8) m.x = -8;
+      if (m.x < -12) m.x = width + 12;
+      if (m.x > width + 12) m.x = -12;
 
-      const alpha = m.baseAlpha * (0.45 + 0.55 * Math.sin(m.phase));
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = m.color;
+      const alpha = m.baseAlpha * (0.42 + 0.58 * Math.sin(m.phase));
+      const g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 2.2);
+      g.addColorStop(0, 'rgba(' + m.rgb + ',' + alpha.toFixed(3) + ')');
+      g.addColorStop(0.45, 'rgba(' + m.rgb + ',' + (alpha * 0.42).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(' + m.rgb + ',0)');
+
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.arc(m.x, m.y, m.r * 2.2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
     }
 
+    /* 2. Shockwave Rings */
     for (let i = rings.length - 1; i >= 0; i--) {
       const rg = rings[i];
       rg.life += dt;
@@ -316,6 +323,7 @@ window.HokmFX = (function () {
       ctx.restore();
     }
 
+    /* 3. Dynamic Particles */
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life += dt;
@@ -392,6 +400,37 @@ window.HokmFX = (function () {
     rafId = requestAnimationFrame(step);
   }
 
+  /* ==========================================================
+     3D TOUCH-REACTIVE TILT & SPECULAR SHEEN (ULTRA ONLY)
+  ========================================================== */
+  const TILT_SELECTOR =
+    '.quick-play-hero, .vip-royal-card, .market-item, .podium-card.rank-1, .brk-spotlight-card, .profile-hero, .featured-card';
+
+  function applyTilt(el, clientX, clientY) {
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = Math.max(-1, Math.min(1, ((clientX - rect.left) / rect.width) * 2 - 1));
+    const ny = Math.max(-1, Math.min(1, ((clientY - rect.top) / rect.height) * 2 - 1));
+    const rx = (-ny * 4.5).toFixed(2);
+    const ry = (nx * 5.2).toFixed(2);
+    const gx = Math.round(((nx + 1) * 0.5) * 100);
+    const gy = Math.round(((ny + 1) * 0.5) * 100);
+
+    el.style.setProperty('--tilt-rx', rx + 'deg');
+    el.style.setProperty('--tilt-ry', ry + 'deg');
+    el.style.setProperty('--glare-x', gx + '%');
+    el.style.setProperty('--glare-y', gy + '%');
+    el.classList.add('fx-tilting');
+  }
+
+  function clearTilt() {
+    if (!activeTiltEl) return;
+    activeTiltEl.classList.remove('fx-tilting');
+    activeTiltEl.style.removeProperty('--tilt-rx');
+    activeTiltEl.style.removeProperty('--tilt-ry');
+    activeTiltEl = null;
+  }
+
   function attachAutoHooks() {
     if (window.HokmAudio && typeof window.HokmAudio.playSfx === 'function' && !window.HokmAudio.__fxWrapped) {
       const origPlaySfx = window.HokmAudio.playSfx;
@@ -409,16 +448,39 @@ window.HokmFX = (function () {
     document.addEventListener(
       'pointerdown',
       (e) => {
-        if (!getPreset().tapGlint || !canvas) return;
-        const target = e.target && e.target.closest
-          ? e.target.closest('.btn-gold, .btn-emerald, .quick-play-hero, .vip-pill-btn')
-          : null;
-        if (!target) return;
-        const rect = canvas.getBoundingClientRect();
-        burst('tap_glint', e.clientX - rect.left, e.clientY - rect.top);
+        const preset = getPreset();
+        if (preset.tapGlint && canvas) {
+          const cta = e.target && e.target.closest
+            ? e.target.closest('.btn-gold, .btn-emerald, .quick-play-hero, .vip-pill-btn')
+            : null;
+          if (cta) {
+            const rect = canvas.getBoundingClientRect();
+            burst('tap_glint', e.clientX - rect.left, e.clientY - rect.top);
+          }
+        }
+        if (preset.tilt3d) {
+          const card = e.target && e.target.closest ? e.target.closest(TILT_SELECTOR) : null;
+          if (card) {
+            clearTilt();
+            activeTiltEl = card;
+            applyTilt(card, e.clientX, e.clientY);
+          }
+        }
       },
       { passive: true }
     );
+
+    document.addEventListener(
+      'pointermove',
+      (e) => {
+        if (!activeTiltEl || !getPreset().tilt3d) return;
+        applyTilt(activeTiltEl, e.clientX, e.clientY);
+      },
+      { passive: true }
+    );
+
+    document.addEventListener('pointerup', clearTilt, { passive: true });
+    document.addEventListener('pointercancel', clearTilt, { passive: true });
   }
 
   function init() {
