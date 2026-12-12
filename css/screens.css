@@ -948,7 +948,7 @@
   color: #fda4af;
 }
 
-/* Boosters Box inside Quick Play */
+/* Boosters Box inside Quick Play & Market */
 .boosters-section {
   background: rgba(4, 12, 22, 0.72);
   border: 1px solid rgba(240, 185, 60, 0.24);
@@ -1230,7 +1230,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Radar Arena Stage (Physical LTR coordinates for exact N/S/E/W table seats) */
 .mm-radar-stage {
   position: relative;
   z-index: 4;
@@ -1329,7 +1328,6 @@
   line-height: 1.1;
 }
 
-/* 4 Seat Nodes positioned like a real Hokm table */
 .mm-seat-node {
   position: absolute;
   width: 96px;
@@ -1839,14 +1837,103 @@
 }
 
 /* ==========================================================
-   MARKET (10 TABS)
+   PART 7 AAA: COLLECTOR'S LUXURY MARKET & 3D INSPECTOR
 ========================================================== */
 .market-currencies-strip {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
+.mkt-bal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, rgba(22, 48, 76, 0.95) 0%, rgba(10, 23, 39, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.mkt-bal-pill.coins { border-color: rgba(255, 217, 120, 0.45); color: var(--gold-pale); }
+.mkt-bal-pill.diamonds { border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; }
+.mkt-bal-pill.tickets { border-color: rgba(192, 132, 252, 0.45); color: #e9d5ff; }
+.mkt-bal-pill svg { width: 14px; height: 14px; }
+
+/* Market Tabs Ribbon */
+.mkt-tabs-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 2px 2px 10px;
+  margin-bottom: 10px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mkt-tabs-ribbon::-webkit-scrollbar {
+  display: none;
+}
+
+.mkt-tab-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, rgba(20, 44, 70, 0.92) 0%, rgba(10, 24, 41, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 800;
+  transition: all 0.18s ease;
+}
+
+.mkt-tab-pill:active {
+  transform: scale(0.95);
+}
+
+.mkt-tab-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mkt-tab-ic svg {
+  width: 15px;
+  height: 15px;
+}
+
+.mkt-tab-pill.active {
+  background: var(--gold-gradient);
+  border-color: #fff4c4;
+  color: #261400;
+  font-weight: 900;
+  box-shadow: 0 4px 16px rgba(240, 185, 60, 0.4);
+}
+
+.mkt-tab-pill.tab-seasonal:not(.active) {
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #fecdd3;
+}
+
+.mkt-tab-pill.tab-vip:not(.active) {
+  border-color: rgba(240, 185, 60, 0.48);
+  color: var(--gold-light);
+}
+
+.mkt-tab-stage {
+  animation: fadeIn 0.2s ease;
+}
+
+/* Seasonal Yalda Hero */
 .seasonal-hero {
   position: relative;
   padding: 16px;
@@ -1856,48 +1943,106 @@
     radial-gradient(circle at 12% 18%, rgba(239, 71, 111, 0.35) 0%, transparent 50%),
     radial-gradient(circle at 88% 80%, rgba(240, 185, 60, 0.25) 0%, transparent 50%),
     linear-gradient(145deg, #430f24 0%, #1d1437 55%, #0c1f35 100%);
-  border: 1.5px solid rgba(240, 185, 60, 0.5);
+  border: 1.5px solid rgba(255, 217, 120, 0.55);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.46);
   overflow: hidden;
+}
+
+.mkt-yalda-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(12, 8, 22, 0.32) 0%, rgba(10, 16, 30, 0.86) 100%);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.mkt-yalda-hero-inner {
+  position: relative;
+  z-index: 2;
 }
 
 .seasonal-hero h3 {
   margin: 0 0 5px;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 900;
   color: var(--gold-pale);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
 }
 
 .seasonal-hero p {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.5;
 }
 
 .seasonal-timer-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 11px;
+  padding: 4px 10px;
   border-radius: var(--radius-pill);
-  background: rgba(5, 14, 24, 0.72);
-  border: 1px solid var(--gold-border);
-  font-size: 11.5px;
+  background: rgba(5, 14, 24, 0.8);
+  border: 1px solid rgba(255, 217, 120, 0.45);
+  font-size: 10.5px;
   font-weight: 800;
   color: var(--gold-light);
+  font-variant-numeric: tabular-nums;
 }
 
+.mkt-collection-bar {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(4, 12, 22, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Equipped Item Showcase Strip */
 .equipped-preview-box {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 12px 13px;
   margin-bottom: 12px;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, rgba(15, 111, 89, 0.25) 0%, rgba(16, 36, 58, 0.95) 100%);
-  border: 1px solid rgba(31, 209, 165, 0.4);
+  background:
+    radial-gradient(circle at 90% 20%, rgba(34, 227, 179, 0.18) 0%, transparent 55%),
+    linear-gradient(135deg, rgba(15, 111, 89, 0.28) 0%, rgba(14, 34, 56, 0.96) 100%);
+  border: 1px solid rgba(34, 227, 179, 0.46);
+  box-shadow: inset 0 1px 0 rgba(167, 243, 208, 0.2), 0 8px 20px rgba(0, 0, 0, 0.34);
 }
 
+.mkt-showcase-thumb {
+  width: 74px;
+  height: 74px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: rgba(4, 12, 22, 0.68);
+  border: 1px solid rgba(255, 221, 128, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.mkt-showcase-thumb .mkt-card-float {
+  width: 44px;
+  height: 64px;
+}
+
+.mkt-showcase-thumb .mkt-table-stage svg {
+  width: 64px;
+  height: 44px;
+}
+
+.mkt-showcase-info {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Market Grid & Rarity-Aura Cards */
 .market-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1910,19 +2055,45 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 8px;
-  padding: 11px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(165deg, rgba(20, 44, 70, 0.94) 0%, rgba(10, 24, 40, 0.98) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 10px;
+  border-radius: 17px;
+  background: linear-gradient(165deg, rgba(20, 44, 70, 0.95) 0%, rgba(9, 21, 36, 0.99) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 18px rgba(0, 0, 0, 0.36);
+  overflow: hidden;
+  transition: transform 0.15s ease, border-color 0.2s ease;
+}
+
+.market-item.mkt-rarity-rare {
+  border-color: rgba(56, 189, 248, 0.36);
+}
+
+.market-item.mkt-rarity-special {
+  border-color: rgba(45, 212, 191, 0.42);
+}
+
+.market-item.mkt-rarity-epic {
+  border-color: rgba(179, 102, 255, 0.48);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.18) 0%, transparent 55%),
+    linear-gradient(165deg, rgba(26, 36, 68, 0.96) 0%, rgba(10, 20, 36, 0.99) 100%);
+}
+
+.market-item.mkt-rarity-legendary {
+  border-color: rgba(251, 191, 36, 0.58);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.22) 0%, transparent 58%),
+    linear-gradient(165deg, rgba(44, 34, 15, 0.95) 0%, rgba(11, 21, 36, 0.99) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 201, 0.26), 0 8px 22px rgba(240, 185, 60, 0.18);
 }
 
 .market-item.equipped {
   border-color: var(--emerald-bright);
-  box-shadow: 0 0 16px rgba(31, 209, 165, 0.2);
+  box-shadow: 0 0 18px rgba(34, 227, 179, 0.24), inset 0 1px 0 rgba(167, 243, 208, 0.3);
 }
 
-.market-item.owned {
-  border-color: rgba(240, 185, 60, 0.35);
+.market-item.owned:not(.equipped) {
+  border-color: rgba(240, 185, 60, 0.42);
 }
 
 .market-item-top {
@@ -1930,25 +2101,32 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
+  z-index: 2;
 }
 
 .market-info-btn {
-  width: 22px;
-  height: 22px;
+  width: 23px;
+  height: 23px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   color: var(--text-secondary);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 900;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+.market-info-btn:active {
+  transform: scale(0.9);
+}
+
 .market-item-thumb {
-  height: 92px;
-  border-radius: 12px;
-  background: rgba(5, 14, 24, 0.65);
+  height: 102px;
+  border-radius: 13px;
+  background: radial-gradient(circle at 50% 45%, rgba(16, 39, 64, 0.85) 0%, rgba(4, 11, 20, 0.92) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1956,20 +2134,98 @@
   overflow: hidden;
 }
 
-.market-lock-badge {
+.mkt-clickable-thumb {
+  cursor: pointer;
+}
+
+.mkt-clickable-thumb:active {
+  transform: scale(0.98);
+}
+
+.mkt-thumb-glow {
+  position: absolute;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  filter: blur(18px);
+  opacity: 0.32;
+  pointer-events: none;
+}
+
+.mkt-thumb-glow.glow-common { background: #94a3b8; opacity: 0.18; }
+.mkt-thumb-glow.glow-rare { background: #38bdf8; }
+.mkt-thumb-glow.glow-special { background: #2dd4bf; }
+.mkt-thumb-glow.glow-epic { background: #a855f7; opacity: 0.4; }
+.mkt-thumb-glow.glow-legendary { background: #fbbf24; opacity: 0.45; }
+
+.mkt-avatar-pedestal,
+.mkt-card-float,
+.mkt-table-stage,
+.mkt-sticker-showcase {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mkt-card-float {
+  width: 58px;
+  height: 84px;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
+}
+
+.mkt-card-float.lg {
+  width: 112px;
+  height: 162px;
+}
+
+.mkt-table-stage svg {
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5));
+}
+
+.mkt-table-stage.lg svg {
+  width: 186px;
+  height: 118px;
+}
+
+.mkt-sticker-showcase {
+  font-size: 46px;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+}
+
+.mkt-sticker-showcase.lg {
+  font-size: 74px;
+}
+
+.market-lock-badge,
+.market-owned-badge {
   position: absolute;
   bottom: 6px;
   inset-inline-end: 6px;
-  padding: 2px 6px;
+  z-index: 3;
+  padding: 2px 7px;
   border-radius: 8px;
-  background: rgba(4, 11, 20, 0.82);
-  font-size: 10px;
+  background: rgba(4, 11, 20, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 9.5px;
+  font-weight: 800;
   color: var(--gold-light);
+}
+
+.market-owned-badge {
+  color: var(--text-secondary);
+}
+
+.market-owned-badge.active {
+  background: rgba(15, 111, 89, 0.88);
+  border-color: var(--emerald-bright);
+  color: #ecfff9;
 }
 
 .market-item-name {
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 900;
   color: var(--text-primary);
   text-align: center;
   white-space: nowrap;
@@ -1977,7 +2233,79 @@
   text-overflow: ellipsis;
 }
 
-/* VIP Plans */
+.mkt-act-btn {
+  padding-block: 7px;
+  font-weight: 900;
+}
+
+/* VIP Holographic Royal Card & Plans */
+.vip-royal-card {
+  position: relative;
+  padding: 16px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 85% 15%, rgba(255, 232, 150, 0.34) 0%, transparent 50%),
+    radial-gradient(circle at 12% 90%, rgba(168, 85, 247, 0.24) 0%, transparent 50%),
+    linear-gradient(145deg, #4b3309 0%, #1d1e38 56%, #0a182b 100%);
+  border: 1.5px solid rgba(255, 221, 128, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 220, 0.4),
+    0 12px 30px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.vip-royal-card::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  left: -60%;
+  width: 40%;
+  height: 170%;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 201, 0.22), transparent);
+  transform: skewX(-24deg);
+  animation: goldSweep 5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.vip-royal-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.vip-royal-crest {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--gold-gradient);
+  color: #2b1600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(240, 185, 60, 0.5);
+}
+
+.vip-royal-crest svg {
+  width: 22px;
+  height: 22px;
+}
+
+.vip-royal-card h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--gold-pale);
+}
+
+.vip-royal-card p {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
 .vip-plans-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1986,44 +2314,179 @@
 }
 
 .vip-plan-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 8px;
-  padding: 14px 10px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(165deg, rgba(46, 35, 12, 0.85) 0%, rgba(14, 27, 45, 0.98) 100%);
+  gap: 7px;
+  padding: 16px 10px 12px;
+  border-radius: 18px;
+  background: linear-gradient(165deg, rgba(44, 34, 14, 0.88) 0%, rgba(12, 24, 41, 0.98) 100%);
   border: 1.5px solid var(--gold-border-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 201, 0.2), 0 8px 20px rgba(0, 0, 0, 0.36);
+}
+
+.vip-plan-card.best-plan {
+  border-color: var(--gold-light);
+  box-shadow: 0 0 22px rgba(240, 185, 60, 0.25);
+}
+
+.vip-best-ribbon {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-gradient);
+  color: #291600;
+  font-size: 9.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(240, 185, 60, 0.45);
 }
 
 .vip-medal {
-  width: 54px;
-  height: 54px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
   background: var(--gold-gradient);
   color: #2c1900;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 900;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 18px rgba(240, 185, 60, 0.45);
+  line-height: 1.05;
+  box-shadow: 0 6px 18px rgba(240, 185, 60, 0.45);
+}
+
+.vip-medal small {
+  font-size: 9.5px;
+  font-weight: 800;
 }
 
 .vip-benefits-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 10px;
 }
 
 .vip-benefit-item {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--text-secondary);
+}
+
+.vip-check-badge {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: rgba(34, 227, 179, 0.18);
+  border: 1px solid rgba(34, 227, 179, 0.45);
+  color: var(--emerald-bright);
+  font-size: 11px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Treasure Bundles */
+.mkt-bundles-banner {
+  background:
+    radial-gradient(circle at 90% 20%, rgba(240, 185, 60, 0.22) 0%, transparent 55%),
+    linear-gradient(145deg, rgba(35, 36, 20, 0.92) 0%, rgba(12, 26, 44, 0.98) 100%);
+}
+
+.mkt-banner-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  flex-shrink: 0;
+  background: rgba(240, 185, 60, 0.18);
+  border: 1px solid rgba(255, 221, 128, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bundles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mkt-bundle-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 12px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(22, 46, 73, 0.95) 0%, rgba(9, 22, 37, 0.99) 100%);
+  border: 1px solid rgba(240, 185, 60, 0.34);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36);
+}
+
+.mkt-bundle-card.legendary-bundle {
+  border-color: var(--gold-light);
+  background:
+    radial-gradient(circle at 90% 10%, rgba(251, 191, 36, 0.24) 0%, transparent 55%),
+    linear-gradient(160deg, rgba(49, 36, 14, 0.94) 0%, rgba(12, 24, 41, 0.99) 100%);
+}
+
+.mkt-bundle-tag {
+  position: absolute;
+  top: -8px;
+  inset-inline-start: 12px;
+  padding: 1.5px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-gradient);
+  color: #291600;
+  font-size: 9.5px;
+  font-weight: 900;
+}
+
+.mkt-bundle-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mkt-bundle-chest {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  background: rgba(5, 14, 24, 0.65);
+  border: 1px solid rgba(255, 221, 128, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mkt-bundle-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.mkt-bundle-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mkt-bundle-buy-btn {
+  flex-shrink: 0;
 }
 
 /* Tickets & Boosters Inventory */
@@ -2035,22 +2498,56 @@
 }
 
 .ticket-inv-box {
-  padding: 9px 5px;
-  border-radius: 12px;
-  background: rgba(16, 36, 58, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 10px 5px 8px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(20, 44, 70, 0.94) 0%, rgba(9, 22, 37, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.tinv-icon svg {
+  width: 20px;
+  height: 20px;
 }
 
 .ticket-inv-num {
   font-size: 16px;
   font-weight: 900;
   color: var(--gold-light);
+  line-height: 1.1;
 }
 
 .ticket-inv-label {
-  font-size: 10px;
+  font-size: 9.5px;
   color: var(--text-muted);
+}
+
+.mkt-ticket-visual {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.mkt-ticket-visual svg {
+  width: 38px;
+  height: 38px;
+}
+
+.mkt-ticket-qty {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(168, 85, 247, 0.32);
+  border: 1px solid rgba(192, 132, 252, 0.55);
+  color: #f3e8ff;
+  font-size: 12px;
+  font-weight: 900;
 }
 
 /* Phrases & Stickers */
@@ -2066,15 +2563,110 @@
   justify-content: space-between;
   gap: 10px;
   padding: 11px 12px;
-  border-radius: 13px;
+  border-radius: 14px;
   background: rgba(16, 36, 58, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.09);
 }
 
+.phrase-card.owned-phrase {
+  border-color: rgba(34, 227, 179, 0.36);
+  background: linear-gradient(135deg, rgba(15, 111, 89, 0.2) 0%, rgba(16, 36, 58, 0.94) 100%);
+}
+
 .phrase-text {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--text-primary);
+}
+
+/* 3D Interactive Card-Flip & Item Inspector Modal */
+.inspector-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.inspector-3d-scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  perspective: 900px;
+  cursor: pointer;
+  padding: 8px 0 4px;
+}
+
+.inspector-3d-card {
+  position: relative;
+  width: 118px;
+  height: 170px;
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.65));
+}
+
+.inspector-3d-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.inspector-card-side {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.inspector-card-side.back {
+  transform: rotateY(180deg);
+}
+
+.inspector-flip-hint {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(240, 185, 60, 0.14);
+  border: 1px solid rgba(240, 185, 60, 0.38);
+  color: var(--gold-light);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.inspector-pedestal {
+  position: relative;
+  width: 210px;
+  height: 152px;
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 45%, rgba(20, 48, 78, 0.9) 0%, rgba(5, 13, 24, 0.95) 100%);
+  border: 1px solid rgba(255, 221, 128, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.inspector-desc {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  max-width: 290px;
+}
+
+.inspector-mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.inspector-mini-card {
+  width: 52px;
+  height: 75px;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.45));
 }
 
 /* ==========================================================
