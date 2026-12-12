@@ -1314,8 +1314,37 @@ window.HokmMore = (function () {
       const st = window.HokmState.get();
       const set = st.settings || {};
       const priv = set.privacy || {};
+      const curGfx = (window.HokmFX && window.HokmFX.getQuality()) || 'ultra';
 
       const bodyHtml = `
+        
+        <div class="gfx-quality-card">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="fw-900 fs-14 text-gold">✨ سطح گرافیک و جلوه‌های بصری</div>
+              <div class="fs-11 text-secondary mt-1">انتخاب سطح ذرات ۶۰ فریم، بافت مخمل و نورپردازی</div>
+            </div>
+            <button class="btn btn-outline-gold btn-xs" id="btn-test-gfx-fx">تست افکت ✨</button>
+          </div>
+          <div class="gfx-tier-grid">
+            <button class="gfx-tier-btn ${curGfx === 'smooth' ? 'active' : ''}" data-gfx-tier="smooth">
+              <span class="gfx-tier-icon">⚡</span>
+              <span class="gfx-tier-name">روان</span>
+              <span class="gfx-tier-sub">مصرف باتری کم</span>
+            </button>
+            <button class="gfx-tier-btn ${curGfx === 'high' ? 'active' : ''}" data-gfx-tier="high">
+              <span class="gfx-tier-icon">💎</span>
+              <span class="gfx-tier-name">بالا</span>
+              <span class="gfx-tier-sub">متعادل و شیک</span>
+            </button>
+            <button class="gfx-tier-btn ${curGfx === 'ultra' ? 'active' : ''}" data-gfx-tier="ultra">
+              <span class="gfx-tier-icon">👑</span>
+              <span class="gfx-tier-name">مکس الترا</span>
+              <span class="gfx-tier-sub">نهایت گرافیک</span>
+            </button>
+          </div>
+        </div>
+
         <div class="section-header" style="margin-top:0">
           <h3 class="section-title"><span>صدا و تجربه بازی</span></h3>
         </div>
@@ -1408,6 +1437,29 @@ window.HokmMore = (function () {
         <div class="version-footer">حکم مستر • نسخه لوکس ۲.۱</div>`;
 
       window.HokmUI.openSubpage('تنظیمات', bodyHtml, (bodyEl) => {
+
+        bodyEl.querySelectorAll('[data-gfx-tier]').forEach((b) => {
+          b.onclick = () => {
+            const q = b.getAttribute('data-gfx-tier');
+            if (window.HokmFX) {
+              window.HokmFX.setQuality(q);
+              window.HokmFX.burst(q === 'ultra' ? 'victory_confetti' : 'hokm_wave');
+            }
+            window.HokmAudio.playSfx('hokm');
+            const names = { smooth: 'روان ⚡', high: 'بالا 💎', ultra: 'مکس الترا 👑' };
+            window.HokmUI.showToast('سطح گرافیک روی «' + names[q] + '» تنظیم شد', 'gold');
+            renderSet();
+          };
+        });
+
+        const testFxBtn = bodyEl.querySelector('#btn-test-gfx-fx');
+        if (testFxBtn) {
+          testFxBtn.onclick = () => {
+            window.HokmAudio.playSfx('win');
+            if (window.HokmFX) window.HokmFX.burst('victory_confetti');
+          };
+        }
+
         bodyEl.querySelectorAll('[data-set-key]').forEach((inp) => {
           inp.onchange = () => {
             const k = inp.getAttribute('data-set-key');

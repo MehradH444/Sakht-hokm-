@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hokm-master-v2.1.0';
+const CACHE_NAME = 'hokm-master-v2.2.0';
 
 const CORE_ASSETS = [
   './',
@@ -8,12 +8,14 @@ const CORE_ASSETS = [
   './css/base.css',
   './css/screens.css',
   './css/table.css',
+  './css/fx.css',
   './js/data/i18n.js',
   './js/data/catalog.js',
   './js/data/mockWorld.js',
   './js/core/state.js',
   './js/core/svgArt.js',
   './js/core/audio.js',
+  './js/core/fxEngine.js',
   './js/game/ai.js',
   './js/game/engine.js',
   './js/game/tableUI.js',
