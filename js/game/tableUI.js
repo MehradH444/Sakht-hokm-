@@ -323,7 +323,7 @@ window.HokmTableUI = (function () {
   }
 
   /* ==========================================================
-     AAA GAMEPLAY TABLE SCREEN (PARTS 4, 5 & 6)
+     AAA GAMEPLAY TABLE SCREEN (PARTS 4, 5 & 6 POLISHED)
   ========================================================== */
   function openTable(matchConfig) {
     menuOpen = false;
@@ -649,7 +649,7 @@ window.HokmTableUI = (function () {
   }
 
   /* ==========================================================
-     PART 6B: AAA INTERACTIVE POST-MATCH CEREMONY OVERLAY
+     PART 6B POLISHED: FULL-SCREEN INTERACTIVE POST-MATCH CEREMONY
   ========================================================== */
   function renderResultOverlay(match) {
     const res = match.resultSummary;
@@ -760,17 +760,17 @@ window.HokmTableUI = (function () {
             <div class="result-rewards-grid cols-3">
               <div class="result-reward-box coins-box">
                 <div class="rrb-label">سکه</div>
-                <div class="rrb-val text-gold">+${window.HokmI18n.formatCompact(ro.finalCoins)}</div>
+                <div class="rrb-val text-gold" dir="ltr">+${window.HokmI18n.formatCompact(ro.finalCoins)}</div>
                 ${ro.usedDoubleCoins ? `<span class="rrb-boost">×۲</span>` : ''}
               </div>
               <div class="result-reward-box xp-box">
                 <div class="rrb-label">تجربه</div>
-                <div class="rrb-val text-emerald">+${window.HokmI18n.formatNumber(ro.finalXp)}</div>
+                <div class="rrb-val text-emerald" dir="ltr">+${window.HokmI18n.formatNumber(ro.finalXp)}</div>
                 ${ro.usedDoubleXp ? `<span class="rrb-boost purple">×۲</span>` : ''}
               </div>
               <div class="result-reward-box skill-box ${skillDelta >= 0 ? 'up' : 'down'}">
                 <div class="rrb-label">مهارت</div>
-                <div class="rrb-val ${skillDelta >= 0 ? 'text-emerald' : 'text-danger'}">${skillSign}${window.HokmI18n.toDigits(skillAbs)}</div>
+                <div class="rrb-val ${skillDelta >= 0 ? 'text-emerald' : 'text-danger'}" dir="ltr">${skillSign}${window.HokmI18n.toDigits(skillAbs)}</div>
               </div>
             </div>`
               : ''
@@ -781,7 +781,10 @@ window.HokmTableUI = (function () {
           <div class="flex gap-2 mt-3">
             ${
               !res.isSpectate && lastLaunchConfig
-                ? `<button class="btn btn-gold result-rematch-btn" style="flex:1.2" id="btn-rematch">بازی مجدد ⚡</button>`
+                ? `<button class="btn btn-gold result-rematch-btn" style="flex:1.2" id="btn-rematch">
+                     <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13.2 2L4.5 13.4H11.5L10.3 22L19.5 10.6H12.5L13.2 2Z"/></svg>
+                     <span>بازی مجدد</span>
+                   </button>`
                 : ''
             }
             <button class="btn btn-ghost" style="flex:1" id="btn-back-home">بازگشت به خانه</button>
@@ -948,8 +951,9 @@ window.HokmTableUI = (function () {
 
           ${showTrumpPicker ? renderTrumpPicker() : ''}
           ${chatDrawerOpen && !match.isSpectate ? renderChatDrawer() : ''}
-          ${match.phase === 'match_over' ? renderResultOverlay(match) : ''}
         </div>
+
+        ${match.phase === 'match_over' ? renderResultOverlay(match) : ''}
       </div>`;
 
     bindTableEvents(match);
@@ -1068,7 +1072,6 @@ window.HokmTableUI = (function () {
       };
     });
 
-    /* Part 6B: Post-Match Like / Dislike & Add Friend Interactions */
     document.querySelectorAll('[data-pm-react]').forEach((btn) => {
       btn.onclick = () => {
         const type = btn.getAttribute('data-pm-react');
