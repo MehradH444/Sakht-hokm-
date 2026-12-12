@@ -11,6 +11,9 @@ window.HokmTableUI = (function () {
   let activeBubbles = {};
   let lastLaunchConfig = null;
 
+  const TIMER_RING_R = 26;
+  const TIMER_RING_C = 2 * Math.PI * TIMER_RING_R;
+
   function clearMatchmakingTimers() {
     if (mmInterval) {
       clearInterval(mmInterval);
@@ -38,8 +41,26 @@ window.HokmTableUI = (function () {
     }
   }
 
+  function updateTurnTimerDom(left, max) {
+    const circle = document.getElementById('human-turn-arc');
+    const secBadge = document.getElementById('human-turn-sec');
+    const wrap = document.getElementById('human-turn-timer-wrap');
+    if (!circle || !secBadge) return;
+
+    const safeMax = Math.max(1, max || 15);
+    const ratio = Math.max(0, Math.min(1, left / safeMax));
+    const offset = (TIMER_RING_C * (1 - ratio)).toFixed(2);
+    circle.style.strokeDashoffset = offset;
+    secBadge.textContent = window.HokmI18n.toDigits(left);
+
+    const stateClass = left <= 5 ? 'urgent' : left <= 9 ? 'warn' : 'ok';
+    circle.setAttribute('data-level', stateClass);
+    secBadge.setAttribute('data-level', stateClass);
+    if (wrap) wrap.setAttribute('data-level', stateClass);
+  }
+
   /* ==========================================================
-     AAA CINEMATIC MATCHMAKING SCREEN (PART 3)
+     AAA CINEMATIC MATCHMAKING SCREEN (PART 3 PRESERVED)
   ========================================================== */
   function startMatchmaking(config) {
     const st = window.HokmState.get();
@@ -190,7 +211,6 @@ window.HokmTableUI = (function () {
       if (tEl) tEl.textContent = window.HokmI18n.formatClock(elapsedSec);
     }, 1000);
 
-    // Staggered realistic seat fills: right opponent -> partner -> left opponent
     const fillOrder = [1, 2, 3];
     fillOrder.forEach((slotIdx, i) => {
       const t = setTimeout(() => {
@@ -257,7 +277,7 @@ window.HokmTableUI = (function () {
   }
 
   /* ==========================================================
-     GAMEPLAY TABLE SCREEN
+     AAA GAMEPLAY TABLE SCREEN (PART 4)
   ========================================================== */
   function openTable(matchConfig) {
     menuOpen = false;
@@ -274,10 +294,14 @@ window.HokmTableUI = (function () {
     window.HokmEngine.startMatch(matchConfig, {
       onUpdate: (m) => renderTable(m),
       onEvent: (type, payload) => {
-        if (type === 'bot_chat' && payload) {
+        if (type === 'timer_tick' && payload) {
+          updateTurnTimerDom(payload.left, payload.max);
+        } else if (type === 'bot_chat' && payload) {
           showSeatBubble(payload.seat, payload.text, false);
         } else if (type === 'reshuffle') {
           window.HokmUI.showToast('کارت‌ها با موفقیت بازچینش شدند 🔀', 'gold');
+        } else if (type === 'auto_timeout') {
+          window.HokmUI.showToast('زمان نوبت تمام شد • حرکت خودکار انجام شد ⏱️', 'info');
         }
       }
     });
@@ -325,12 +349,12 @@ window.HokmTableUI = (function () {
     for (let i = 0; i < shown; i++) {
       const ratio = shown === 1 ? 0 : i / (shown - 1) - 0.5;
       if (orientation === 'top') {
-        const tx = Math.round(ratio * 76);
-        const rot = Math.round(ratio * 24);
+        const tx = Math.round(ratio * 74);
+        const rot = Math.round(ratio * 22);
         html += `<div class="mini-card-back" style="transform:translateX(${tx}px) rotate(${rot}deg);z-index:${i + 1}">${backSvg}</div>`;
       } else {
-        const ty = Math.round(ratio * 52);
-        const rot = orientation === 'left' ? 90 + Math.round(ratio * 14) : -90 - Math.round(ratio * 14);
+        const ty = Math.round(ratio * 48);
+        const rot = orientation === 'left' ? 90 + Math.round(ratio * 12) : -90 - Math.round(ratio * 12);
         html += `<div class="mini-card-back" style="transform:translateY(${ty}px) rotate(${rot}deg);z-index:${i + 1}">${backSvg}</div>`;
       }
     }
@@ -348,9 +372,43 @@ window.HokmTableUI = (function () {
     return html;
   }
 
+  function renderHumanTurnSvg(match) {
+    const isHumanActive =
+      !match.isSpectate &&
+      ((match.phase === 'playing' && match.turnSeat === 0) ||
+        (match.phase === 'choosing_trump' && match.hakemSeat === 0));
+    if (!isHumanActive || match.turnTimeLeft <= 0) return '';
+
+    const left = match.turnTimeLeft;
+    const max = Math.max(1, match.turnTimeMax || 15);
+    const ratio = Math.max(0, Math.min(1, left / max));
+    const offset = (TIMER_RING_C * (1 - ratio)).toFixed(2);
+    const levelClass = left <= 5 ? 'urgent' : left <= 9 ? 'warn' : 'ok';
+
+    return `
+      <div class="turn-timer-overlay" id="human-turn-timer-wrap" data-level="${levelClass}">
+        <svg class="turn-timer-svg" viewBox="0 0 58 58" aria-hidden="true">
+          <circle class="turn-timer-track" cx="29" cy="29" r="${TIMER_RING_R}"/>
+          <circle
+            class="turn-timer-arc"
+            id="human-turn-arc"
+            data-level="${levelClass}"
+            cx="29"
+            cy="29"
+            r="${TIMER_RING_R}"
+            stroke-dasharray="${TIMER_RING_C.toFixed(2)}"
+            stroke-dashoffset="${offset}"
+          />
+        </svg>
+        <span class="turn-timer-sec" id="human-turn-sec" data-level="${levelClass}">${window.HokmI18n.toDigits(left)}</span>
+      </div>`;
+  }
+
   function renderSeat(match, seatIdx, posClass, cardBackId) {
     const p = match.players[seatIdx];
-    const isTurn = match.phase === 'playing' && match.turnSeat === seatIdx;
+    const isTurn =
+      (match.phase === 'playing' && match.turnSeat === seatIdx) ||
+      (match.phase === 'choosing_trump' && match.hakemSeat === seatIdx);
     const isHakem = match.hakemSeat === seatIdx && match.phase !== 'finding_hakem';
     const bubble = activeBubbles[seatIdx];
     const bubbleHtml = bubble
@@ -368,16 +426,24 @@ window.HokmTableUI = (function () {
       return `
         <div class="seat seat-bottom ${isTurn ? 'active-turn' : ''}">
           ${bubbleHtml}
-          <div class="seat-profile">
-            ${isHakem ? `<span class="seat-hakem-crown">👑</span>` : ''}
-            <div class="seat-avatar-ring">
-              ${avatarHtml}
-              <span class="seat-trick-badge">${window.HokmI18n.toDigits(trickCount)}</span>
+          <div class="bottom-player-dock">
+            <div class="seat-profile bottom-avatar-holder">
+              ${isHakem ? `<span class="seat-hakem-crown bottom-crown">👑</span>` : ''}
+              <div class="seat-avatar-ring bottom-ring">
+                ${renderHumanTurnSvg(match)}
+                ${avatarHtml}
+              </div>
             </div>
-          </div>
-          <div class="flex-col gap-1">
-            <div class="seat-name-pill">${p.name}</div>
-            <span class="fs-11 text-gold fw-800">${window.HokmI18n.getRankInfo(p.level).title}</span>
+            <div class="bottom-player-meta">
+              <div class="bottom-name-row">
+                <span class="bottom-player-name">${p.name}</span>
+                ${isHakem ? `<span class="hakem-mini-tag">حاکم</span>` : ''}
+              </div>
+              <div class="bottom-sub-row">
+                <span class="bottom-rank-label">${window.HokmI18n.getRankInfo(p.level).title}</span>
+                <span class="bottom-trick-pill">تریک: ${window.HokmI18n.toDigits(trickCount)}</span>
+              </div>
+            </div>
           </div>
         </div>`;
     }
@@ -392,7 +458,7 @@ window.HokmTableUI = (function () {
           ${isHakem ? `<span class="seat-hakem-crown">👑</span>` : ''}
           <div class="seat-avatar-ring">
             ${avatarHtml}
-            <span class="seat-trick-badge">${window.HokmI18n.toDigits(trickCount)}</span>
+            <span class="seat-trick-badge" title="تریک‌های برده">${window.HokmI18n.toDigits(trickCount)}</span>
           </div>
           <div class="seat-name-pill">${p.name}</div>
         </div>
@@ -412,17 +478,17 @@ window.HokmTableUI = (function () {
     );
 
     const total = hand.length;
-    const maxSpread = Math.min(315, Math.max(110, (total - 1) * 26));
-    const maxAngle = Math.min(24, (total - 1) * 2.1);
+    const maxSpread = Math.min(308, Math.max(110, (total - 1) * 25.5));
+    const maxAngle = Math.min(20, (total - 1) * 1.75);
 
     return hand
       .map((card, idx) => {
         const ratio = total === 1 ? 0 : idx / (total - 1) - 0.5;
-        const tx = Math.round(ratio * maxSpread) - 34;
+        const tx = Math.round(ratio * maxSpread) - 33;
         const angle = (ratio * maxAngle * 2).toFixed(1);
-        const arcDrop = Math.round(Math.pow(Math.abs(ratio) * 2, 2) * 14);
+        const arcDrop = Math.round(Math.pow(Math.abs(ratio) * 2, 2) * 11);
         const isSelected = selectedCardId === card.id;
-        const liftY = isSelected ? -24 : 0;
+        const liftY = isSelected ? -26 : 0;
         const isPlayable = !isMyTurn || legalIds.has(card.id);
         const stateClass = isMyTurn ? (isPlayable ? 'playable' : 'unplayable') : '';
 
@@ -440,6 +506,7 @@ window.HokmTableUI = (function () {
   }
 
   function renderTrumpPicker() {
+    const counts = window.HokmEngine.getFirstFiveSuitCounts();
     const suits = [
       { id: 'spades', sym: '♠', name: 'پیک', red: false },
       { id: 'hearts', sym: '♥', name: 'دل', red: true },
@@ -448,19 +515,44 @@ window.HokmTableUI = (function () {
     ];
     return `
       <div class="trump-select-panel">
-        <h3>👑 شما حاکم هستید!</h3>
-        <p>بر اساس ۵ کارت اول خود، خال حکم را انتخاب کنید:</p>
+        <div class="trump-panel-crown">👑</div>
+        <h3>شما حاکم هستید!</h3>
+        <p>خال حکم را بر اساس ۵ کارت اول خود انتخاب کنید:</p>
         <div class="trump-suits-grid">
           ${suits
-            .map(
-              (s) => `
-            <button class="trump-suit-btn" data-pick-trump="${s.id}">
-              <span class="trump-suit-symbol ${s.red ? 'red' : ''}">${s.sym}</span>
-              <span>${s.name}</span>
-            </button>`
-            )
+            .map((s) => {
+              const cnt = counts[s.id] || 0;
+              return `
+                <button class="trump-suit-btn ${cnt >= 2 ? 'recommended' : ''}" data-pick-trump="${s.id}">
+                  <span class="trump-suit-symbol ${s.red ? 'red' : ''}">${s.sym}</span>
+                  <div class="trump-suit-meta">
+                    <span class="trump-suit-name">${s.name}</span>
+                    <span class="trump-suit-cnt">${window.HokmI18n.toDigits(cnt)} کارت</span>
+                  </div>
+                </button>`;
+            })
             .join('')}
         </div>
+      </div>`;
+  }
+
+  function renderCenterBanner(banner) {
+    if (!banner) return '';
+    if (banner.type === 'hokm') {
+      const sym = window.HokmArt.SUIT_SYMBOLS[banner.suit] || '♠';
+      const isRed = banner.suit === 'hearts' || banner.suit === 'diamonds';
+      return `
+        <div class="center-event-banner hokm-banner">
+          <div class="banner-suit-orb ${isRed ? 'red' : 'black'}">${sym}</div>
+          <div class="banner-title">${banner.title}</div>
+          <div class="banner-sub">${banner.sub}</div>
+        </div>`;
+    }
+    return `
+      <div class="center-event-banner hand-banner ${banner.won ? 'won' : 'lost'} ${banner.isKot ? 'is-kot' : ''}">
+        <div class="banner-kicker">${banner.isKot ? '🔥 ضربه افسانه‌ای' : banner.won ? '🏆 پایان دست' : '🃏 پایان دست'}</div>
+        <div class="banner-title">${banner.title}</div>
+        <div class="banner-sub">${banner.sub}</div>
       </div>`;
   }
 
@@ -574,6 +666,9 @@ window.HokmTableUI = (function () {
     const showTrumpPicker = !match.isSpectate && match.phase === 'choosing_trump' && match.hakemSeat === 0;
     const showReshuffle = window.HokmEngine.canReshuffle();
 
+    const usTrickPct = Math.min(100, Math.round((match.tricksUs / 7) * 100));
+    const themTrickPct = Math.min(100, Math.round((match.tricksThem / 7) * 100));
+
     const posClasses = ['pos-bottom', 'pos-right', 'pos-top', 'pos-left'];
     const trickCardsHtml = (match.trick || [])
       .map((entry) => {
@@ -588,11 +683,12 @@ window.HokmTableUI = (function () {
     tableLayer.innerHTML = `
       <div class="game-table-screen ${themeClass}">
         <div class="table-outer-pattern"></div>
+        <div class="table-ambient-vignette"></div>
 
         ${
           match.isSpectate
             ? `<div class="spectate-banner-bar">
-                 <span class="live-dot"></span>
+                 <span class="live-dot pulse-dot"></span>
                  <span>تماشای زنده${match.tournamentName ? ' • ' + match.tournamentName : ''}</span>
                  <button class="btn btn-danger btn-xs" id="btn-exit-spectate">خروج</button>
                </div>`
@@ -603,7 +699,7 @@ window.HokmTableUI = (function () {
           <div class="scoreboard-stack">
             <div class="scoreboard-card">
               <div class="scoreboard-target">
-                <span>🚩</span>
+                <span class="sb-flag-dot"></span>
                 <span>${window.HokmI18n.toDigits(match.targetHands)} ${window.HokmI18n.t('hands')}</span>
               </div>
               <div class="scoreboard-cols">
@@ -613,6 +709,7 @@ window.HokmTableUI = (function () {
                     <span class="score-hands-big">${window.HokmI18n.toDigits(match.scoreUs)}</span>
                     <span class="score-tricks-small">(${window.HokmI18n.toDigits(match.tricksUs)})</span>
                   </div>
+                  <div class="sb-trick-bar"><div class="sb-trick-fill us" style="width:${usTrickPct}%"></div></div>
                 </div>
                 <div class="scoreboard-divider"></div>
                 <div class="score-col them">
@@ -621,11 +718,12 @@ window.HokmTableUI = (function () {
                     <span class="score-hands-big">${window.HokmI18n.toDigits(match.scoreThem)}</span>
                     <span class="score-tricks-small">(${window.HokmI18n.toDigits(match.tricksThem)})</span>
                   </div>
+                  <div class="sb-trick-bar"><div class="sb-trick-fill them" style="width:${themTrickPct}%"></div></div>
                 </div>
               </div>
             </div>
 
-            <div class="trump-capsule">
+            <div class="trump-capsule ${match.trumpSuit ? 'revealed' : ''}">
               <span class="trump-capsule-label">${window.HokmI18n.t('hokm')}</span>
               <span class="trump-capsule-suit ${trumpIsRed ? 'suit-red' : 'suit-black'}">${trumpSym}</span>
             </div>
@@ -637,8 +735,8 @@ window.HokmTableUI = (function () {
                 ${window.HokmArt.icon('wifi')}
                 <span id="table-ping-val">${currentPing}ms</span>
               </div>
-              <button class="table-menu-btn" id="btn-table-menu" aria-label="منوی میز">
-                ${menuOpen ? '×' : '≡'}
+              <button class="table-menu-btn ${menuOpen ? 'is-open' : ''}" id="btn-table-menu" aria-label="منوی میز">
+                ${menuOpen ? '✕' : '≡'}
               </button>
             </div>
 
@@ -646,7 +744,7 @@ window.HokmTableUI = (function () {
               menuOpen
                 ? `<div class="table-menu-dropdown">
                      <button class="table-menu-item" id="btn-menu-close" title="بستن منو">✕</button>
-                     <button class="table-menu-item ${musicOn ? '' : 'muted'}" id="btn-menu-music" title="موسیقی">${musicOn ? '♪' : '🔇'}</button>
+                     <button class="table-menu-item ${musicOn ? 'music-on' : 'muted'}" id="btn-menu-music" title="موسیقی">${musicOn ? '♪' : '🔇'}</button>
                      ${!match.isSpectate ? `<button class="table-menu-item" id="btn-menu-chat" title="عبارت‌ها">💬</button>` : ''}
                      <button class="table-menu-item exit" id="btn-menu-exit" title="خروج از میز">🚪</button>
                    </div>`
@@ -657,6 +755,12 @@ window.HokmTableUI = (function () {
 
         <div class="table-arena">
           <div class="inner-table-felt">
+            <span class="felt-corner tl"></span>
+            <span class="felt-corner tr"></span>
+            <span class="felt-corner bl"></span>
+            <span class="felt-corner br"></span>
+
+            <div class="table-spotlight"></div>
             <div class="table-watermark">${window.HokmArt.getTableWatermarkSvg()}</div>
 
             <div class="trick-pile trick-pile-us">${renderTrickPile(match.tricksUs, cardBackId)}</div>
@@ -666,8 +770,10 @@ window.HokmTableUI = (function () {
               ${trickCardsHtml}
             </div>
 
+            ${renderCenterBanner(match.banner)}
+
             <div class="table-status-capsule ${isMyTurn ? 'your-turn' : ''}">
-              ${match.statusText}
+              ${isMyTurn && selectedCardId ? 'برای بازی دوباره لمس کنید یا به بالا بکشید ▲' : match.statusText}
             </div>
           </div>
 
@@ -694,7 +800,9 @@ window.HokmTableUI = (function () {
 
           ${
             !match.isSpectate
-              ? `<button class="table-chat-fab" id="btn-table-chat-fab" aria-label="گفت‌وگو">💬</button>`
+              ? `<button class="table-chat-fab" id="btn-table-chat-fab" aria-label="گفت‌وگو">
+                   <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M4 5.5A2.5 2.5 0 016.5 3h11A2.5 2.5 0 0120 5.5v8A2.5 2.5 0 0117.5 16H10l-4.5 4v-4H6.5A2.5 2.5 0 014 13.5v-8z"/></svg>
+                 </button>`
               : ''
           }
 
@@ -857,13 +965,13 @@ window.HokmTableUI = (function () {
 
         cardEl.addEventListener('pointermove', (e) => {
           if (!dragState || dragState.cardId !== cardId) return;
-          if (dragState.startY - e.clientY > 42) {
+          if (dragState.startY - e.clientY > 40) {
             dragState.moved = true;
           }
         });
 
         cardEl.addEventListener('pointerup', (e) => {
-          const pulledUp = dragState && dragState.cardId === cardId && dragState.startY - e.clientY > 42;
+          const pulledUp = dragState && dragState.cardId === cardId && dragState.startY - e.clientY > 40;
           dragState = null;
 
           if (match.phase !== 'playing' || match.turnSeat !== 0) {
