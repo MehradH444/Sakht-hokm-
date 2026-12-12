@@ -92,6 +92,15 @@ window.HokmFX = (function () {
     return quality;
   }
 
+  function pulseTableImpact() {
+    if (quality === 'smooth') return;
+    const felt = document.querySelector('.inner-table-felt');
+    if (!felt) return;
+    felt.classList.remove('table-impact-pulse');
+    void felt.offsetWidth;
+    felt.classList.add('table-impact-pulse');
+  }
+
   /* ==========================================================
      PARTICLE BURST GENERATORS
   ========================================================== */
@@ -100,7 +109,7 @@ window.HokmFX = (function () {
     const preset = getPreset();
     const scale = preset.burstScale;
     const cx = typeof relX === 'number' ? relX : width * 0.5;
-    const cy = typeof relY === 'number' ? relY : height * 0.45;
+    const cy = typeof relY === 'number' ? relY : height * 0.44;
 
     if (type === 'gold_coins') {
       const n = Math.max(5, Math.round(20 * scale));
@@ -147,6 +156,46 @@ window.HokmFX = (function () {
         });
       }
       addSparks(cx, cy, Math.round(24 * scale), ['#fff6d6', '#f5c041', '#22e3b3']);
+    } else if (type === 'cut_impact') {
+      /* Trump Cut (بُرِش با حکم) Impact Shockwave */
+      rings.push({
+        x: cx,
+        y: cy,
+        r: 14,
+        maxR: Math.min(width, height) * 0.32,
+        life: 0,
+        maxLife: 0.56,
+        color: '#22e3b3',
+        lineWidth: 3.8
+      });
+      rings.push({
+        x: cx,
+        y: cy,
+        r: 8,
+        maxR: Math.min(width, height) * 0.22,
+        life: 0,
+        maxLife: 0.44,
+        color: '#ffdd80',
+        lineWidth: 2.2
+      });
+      addSparks(cx, cy, Math.round(22 * scale), ['#22e3b3', '#fff6d6', '#f5c041'], 220);
+      pulseTableImpact();
+    } else if (type === 'kot_explosion') {
+      /* Kot / Hakem-Kot Royal Celebration */
+      rings.push({
+        x: cx,
+        y: cy,
+        r: 20,
+        maxR: Math.min(width, height) * 0.52,
+        life: 0,
+        maxLife: 0.85,
+        color: '#fde047',
+        lineWidth: 4.2
+      });
+      addSparks(cx, cy, Math.round(34 * scale), ['#fde047', '#fb7185', '#22e3b3', '#fff8d6'], 280);
+      pulseTableImpact();
+      burst('gold_coins', cx, cy);
+      return;
     } else if (type === 'trick_spark') {
       addSparks(cx, cy, Math.round(14 * scale), ['#ffdd80', '#fff4c4', '#38bdf8']);
     } else if (type === 'victory_confetti') {
@@ -186,9 +235,8 @@ window.HokmFX = (function () {
       addSparks(cx, cy, 7, ['#fff6d6', '#ffdd80', '#22e3b3'], 95);
     }
 
-    // Hard cap particles for guaranteed 60fps on mobile
-    if (particles.length > 140) {
-      particles = particles.slice(particles.length - 140);
+    if (particles.length > 150) {
+      particles = particles.slice(particles.length - 150);
     }
     ensureLoop();
   }
@@ -214,9 +262,6 @@ window.HokmFX = (function () {
     }
   }
 
-  /* ==========================================================
-     60FPS RENDER LOOP
-  ========================================================== */
   function step(ts) {
     if (document.hidden) {
       rafId = null;
@@ -228,7 +273,6 @@ window.HokmFX = (function () {
 
     ctx.clearRect(0, 0, width, height);
 
-    /* 1. Ambient Floating Gold & Emerald Motes */
     for (let i = 0; i < ambientMotes.length; i++) {
       const m = ambientMotes[i];
       m.phase += m.phaseSpeed * dt;
@@ -252,7 +296,6 @@ window.HokmFX = (function () {
       ctx.restore();
     }
 
-    /* 2. Shockwave Rings */
     for (let i = rings.length - 1; i >= 0; i--) {
       const rg = rings[i];
       rg.life += dt;
@@ -264,7 +307,7 @@ window.HokmFX = (function () {
       const eased = 1 - Math.pow(1 - p, 3);
       const curR = rg.r + (rg.maxR - rg.r) * eased;
       ctx.save();
-      ctx.globalAlpha = (1 - p) * 0.78;
+      ctx.globalAlpha = (1 - p) * 0.8;
       ctx.strokeStyle = rg.color;
       ctx.lineWidth = Math.max(0.8, rg.lineWidth * (1 - p));
       ctx.beginPath();
@@ -273,7 +316,6 @@ window.HokmFX = (function () {
       ctx.restore();
     }
 
-    /* 3. Dynamic Particles (Coins, Sparks, Confetti) */
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life += dt;
@@ -350,9 +392,6 @@ window.HokmFX = (function () {
     rafId = requestAnimationFrame(step);
   }
 
-  /* ==========================================================
-     NON-DESTRUCTIVE AUDIO & CTA HOOKS
-  ========================================================== */
   function attachAutoHooks() {
     if (window.HokmAudio && typeof window.HokmAudio.playSfx === 'function' && !window.HokmAudio.__fxWrapped) {
       const origPlaySfx = window.HokmAudio.playSfx;
@@ -418,6 +457,7 @@ window.HokmFX = (function () {
   return {
     init,
     burst,
+    pulseTableImpact,
     getQuality,
     setQuality,
     PRESETS

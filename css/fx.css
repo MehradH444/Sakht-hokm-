@@ -11,6 +11,59 @@
 }
 
 /* ==========================================================
+   LUXURY TOGGLE SWITCHES (FIXES RAW CHECKBOXES IN SETTINGS)
+========================================================== */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 27px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.switch-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(5, 14, 24, 0.85);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+  transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.switch-slider::before {
+  content: '';
+  position: absolute;
+  top: 2.5px;
+  left: 3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.22s ease;
+}
+
+.switch input:checked + .switch-slider {
+  background: linear-gradient(135deg, #0f766e 0%, #1fd1a5 100%);
+  border-color: rgba(167, 243, 208, 0.72);
+  box-shadow: 0 0 12px rgba(34, 227, 179, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.switch input:checked + .switch-slider::before {
+  transform: translateX(20px);
+  background: linear-gradient(180deg, #fffdf2 0%, #ffe699 100%);
+}
+
+/* ==========================================================
    GRAPHICS QUALITY SELECTOR CARD (IN SETTINGS)
 ========================================================== */
 .gfx-quality-card {
@@ -77,8 +130,110 @@
 }
 
 /* ==========================================================
+   PHASE 1 STEP 2: ULTRA MAX-LEVEL GAMEPLAY TABLE GRAPHICS
+========================================================== */
+/* Procedural SVG Velvet Cloth Grain Overlay */
+.velvet-grain-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: 31px;
+  pointer-events: none;
+  opacity: 0.16;
+  mix-blend-mode: overlay;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.velvet-grain-layer svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Dynamic Directional Turn Beam on the Felt */
+.turn-beam-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: 31px;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 0.35s ease, background 0.45s ease;
+}
+
+.game-table-screen[data-phase="playing"] .turn-beam-layer,
+.game-table-screen[data-phase="choosing_trump"] .turn-beam-layer {
+  opacity: 1;
+}
+
+.game-table-screen[data-active-seat="0"] .turn-beam-layer {
+  background: radial-gradient(ellipse at 50% 96%, rgba(255, 221, 128, 0.26) 0%, rgba(34, 227, 179, 0.08) 38%, transparent 66%);
+}
+
+.game-table-screen[data-active-seat="2"] .turn-beam-layer {
+  background: radial-gradient(ellipse at 50% 4%, rgba(255, 221, 128, 0.24) 0%, rgba(56, 189, 248, 0.07) 38%, transparent 66%);
+}
+
+.game-table-screen[data-active-seat="1"] .turn-beam-layer {
+  background: radial-gradient(ellipse at 96% 48%, rgba(255, 221, 128, 0.24) 0%, rgba(251, 113, 133, 0.07) 38%, transparent 64%);
+}
+
+.game-table-screen[data-active-seat="3"] .turn-beam-layer {
+  background: radial-gradient(ellipse at 4% 48%, rgba(255, 221, 128, 0.24) 0%, rgba(251, 113, 133, 0.07) 38%, transparent 64%);
+}
+
+/* Overhead Breathing Chandelier Spotlight */
+.table-chandelier-glow {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 240, 190, 0.16) 0%, rgba(240, 185, 60, 0.06) 44%, transparent 72%);
+  pointer-events: none;
+  z-index: 2;
+  animation: chandelierBreathe 4.6s ease-in-out infinite;
+}
+
+@keyframes chandelierBreathe {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.72; }
+  50% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+}
+
+/* Table Impact Micro-Pulse on Trump Cut / Kot */
+.inner-table-felt.table-impact-pulse {
+  animation: tableImpactShake 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes tableImpactShake {
+  0% { transform: scale(1); }
+  25% { transform: scale(1.016); box-shadow: inset 0 0 60px rgba(34, 227, 179, 0.28), 0 0 36px rgba(255, 221, 128, 0.55); }
+  55% { transform: scale(0.994); }
+  100% { transform: scale(1); }
+}
+
+/* 3D Ace Flip Animation during Hakem Selection */
+.game-table-screen[data-phase="finding_hakem"] .played-card-slot {
+  animation: hakemCardFlip3D 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes hakemCardFlip3D {
+  0% { opacity: 0.35; transform: translateX(-50%) perspective(500px) rotateY(95deg) scale(0.76); }
+  70% { opacity: 1; transform: translateX(-50%) perspective(500px) rotateY(-8deg) scale(1.06); }
+  100% { opacity: 1; transform: translateX(-50%) perspective(500px) rotateY(0deg) scale(1); }
+}
+
+/* ==========================================================
    TIER: SMOOTH (BATTERY & LOW-END 60FPS MODE)
 ========================================================== */
+html[data-gfx="smooth"] .velvet-grain-layer,
+html[data-gfx="smooth"] .table-chandelier-glow,
+html[data-gfx="smooth"] .turn-beam-layer {
+  display: none !important;
+}
+
 html[data-gfx="smooth"] .top-header,
 html[data-gfx="smooth"] .bottom-nav,
 html[data-gfx="smooth"] .scoreboard-card,
@@ -98,7 +253,7 @@ html[data-gfx="smooth"] .quick-play-art {
 }
 
 /* ==========================================================
-   TIER: ULTRA (MAX-LEVEL SPECULAR SHADERS & DEPTH)
+   TIER: ULTRA (MAX-LEVEL SPECULAR SHADERS, CARVED RAIL & DEPTH)
 ========================================================== */
 html[data-gfx="ultra"] .top-header {
   box-shadow:
@@ -112,28 +267,17 @@ html[data-gfx="ultra"] .bottom-nav {
     0 -10px 28px rgba(0, 0, 0, 0.58);
 }
 
-/* Micro-textured Royal Velvet & Specular Rim on Inner Table */
+/* Carved Luxury Mahogany + Gold Double-Bevel Table Rail */
 html[data-gfx="ultra"] .inner-table-felt {
+  border: 2.5px solid #f4cc62;
   box-shadow:
-    inset 0 0 64px rgba(0, 0, 0, 0.8),
-    inset 0 1px 0 rgba(255, 248, 220, 0.52),
-    0 22px 54px rgba(0, 0, 0, 0.72),
-    0 0 0 5px rgba(240, 185, 60, 0.18),
-    0 0 28px rgba(240, 185, 60, 0.16);
-}
-
-html[data-gfx="ultra"] .inner-table-felt::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 32px;
-  pointer-events: none;
-  opacity: 0.09;
-  background-image:
-    radial-gradient(rgba(255, 255, 255, 0.38) 0.65px, transparent 0.65px),
-    radial-gradient(rgba(255, 221, 128, 0.28) 0.65px, transparent 0.65px);
-  background-size: 10px 10px;
-  background-position: 0 0, 5px 5px;
+    inset 0 0 68px rgba(0, 0, 0, 0.84),
+    inset 0 1.5px 0 rgba(255, 248, 220, 0.58),
+    inset 0 -2px 10px rgba(0, 0, 0, 0.55),
+    0 0 0 5px #1c140a,
+    0 0 0 7px rgba(240, 185, 60, 0.42),
+    0 24px 56px rgba(0, 0, 0, 0.78),
+    0 0 32px rgba(240, 185, 60, 0.18);
 }
 
 /* Specular Gloss & Tactile Lift on Playing Cards */
@@ -141,13 +285,25 @@ html[data-gfx="ultra"] .playing-card::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.04) 38%, transparent 56%, rgba(0, 0, 0, 0.06) 100%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.05) 38%, transparent 56%, rgba(0, 0, 0, 0.08) 100%);
   pointer-events: none;
   z-index: 3;
 }
 
+html[data-gfx="ultra"] .played-card-slot {
+  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.58));
+}
+
+html[data-gfx="ultra"] .played-card-slot.winning-card {
+  filter: drop-shadow(0 0 18px rgba(255, 221, 128, 1)) drop-shadow(0 12px 18px rgba(0, 0, 0, 0.65));
+}
+
+html[data-gfx="ultra"] .hand-card-wrap.playable {
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.42));
+}
+
 html[data-gfx="ultra"] .hand-card-wrap.selected {
-  filter: drop-shadow(0 16px 26px rgba(240, 185, 60, 0.92));
+  filter: drop-shadow(0 18px 26px rgba(240, 185, 60, 0.95));
 }
 
 /* Specular Top-Rim Reflections on Luxury Cards */
