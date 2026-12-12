@@ -1,208 +1,260 @@
 window.HokmMore = (function () {
-  let friendsTab = 'friends';
+  let friendsTab = 'list';
   let friendsSearch = '';
-  let messagesTab = 'public';
+  let clanSearch = '';
+  let msgTab = 'global';
   let notifFilter = 'all';
 
-  const NOTIF_CATEGORIES = [
-    { id: 'all', label: 'همه' },
-    { id: 'unread', label: 'خوانده نشده' },
-    { id: 'system', label: 'سیستمی' },
-    { id: 'financial', label: 'مالی' },
-    { id: 'missions', label: 'ماموریت‌ها' },
-    { id: 'tournaments', label: 'مسابقات' },
-    { id: 'social', label: 'اجتماعی' },
-    { id: 'offers', label: 'پیشنهادها' },
-    { id: 'messages', label: 'پیام‌ها' },
-    { id: 'clan', label: 'اتحاد' }
-  ];
+  /* ==================== HELPERS ==================== */
+  function resolveBot(idOrObj) {
+    if (!idOrObj) return null;
+    if (typeof idOrObj === 'object' && idOrObj.name) return idOrObj;
+    const id = String(idOrObj);
+    const bots = (window.HokmWorld && window.HokmWorld.BOTS) || [];
+    return (
+      bots.find((b) => b.id === id) || {
+        id,
+        name: 'بازیکن ' + id.slice(-4),
+        level: 8,
+        avatar: 'av_classic',
+        frame: 'fr_none',
+        skill: 1480,
+        wins: 42,
+        games: 78,
+        online: true
+      }
+    );
+  }
 
-  const NOTIF_CAT_LABELS = {
-    system: 'سیستمی',
-    financial: 'مالی',
-    missions: 'ماموریت‌ها',
-    tournaments: 'مسابقات',
-    social: 'اجتماعی',
-    offers: 'پیشنهادها',
-    messages: 'پیام‌ها',
-    clan: 'اتحاد'
-  };
+  function getFriendIds(st) {
+    const raw = (st.friends && st.friends.list) || [];
+    return raw.map((item) => (typeof item === 'object' ? item.id : item));
+  }
+
+  function getDmChannelKey(st) {
+    const msgs = (st && st.messages) || {};
+    if (Array.isArray(msgs.direct)) return 'direct';
+    if (Array.isArray(msgs.private)) return 'private';
+    if (Array.isArray(msgs.friends)) return 'friends';
+    return 'global';
+  }
 
   /* ==========================================================
-     MORE TAB MAIN MENU
+     MAIN MORE TAB (AAA SOCIAL & TOOLS HUB)
   ========================================================== */
   function render(container) {
     if (!container) return;
     const st = window.HokmState.get();
-    const unreadNotifs = window.HokmState.getUnreadNotifCount();
-    const pendingFriends = st.friends.requests.length;
+    const unread = window.HokmState.getUnreadNotifCount();
+    const reqCount = ((st.friends && st.friends.requests) || []).length;
+    const friendCount = ((st.friends && st.friends.list) || []).length;
+    const vipActive = window.HokmState.isVip();
+    const musicLive = Boolean(st.settings.music && st.music && st.music.enabled);
+
+    const tiles = [
+      {
+        id: 'clans',
+        title: 'اتحادها (کلن)',
+        desc: st.clan ? st.clan.name : 'عضویت یا ساخت اتحاد',
+        icon: 'clan_crest',
+        tone: 'gold',
+        badge: st.clan ? 'عضو ✓' : ''
+      },
+      {
+        id: 'friends',
+        title: 'دوستان',
+        desc: window.HokmI18n.toDigits(friendCount) + ' دوست فعال',
+        icon: 'friends_duo',
+        tone: 'emerald',
+        count: reqCount
+      },
+      {
+        id: 'messages',
+        title: 'گفت‌وگوها',
+        desc: 'چت عمومی و اتحاد',
+        icon: 'chat_lounge',
+        tone: 'blue'
+      },
+      {
+        id: 'notifications',
+        title: 'اعلان‌ها',
+        desc: unread > 0 ? window.HokmI18n.toDigits(unread) + ' اعلان جدید' : 'همه خوانده شده',
+        icon: 'notif_bell_gold',
+        tone: 'rose',
+        count: unread
+      },
+      {
+        id: 'music',
+        title: 'جعبه موسیقی',
+        desc: musicLive ? 'در حال پخش ♪' : 'آهنگ‌های اصیل و دلخواه',
+        icon: 'music_vinyl',
+        tone: 'purple',
+        badge: musicLive ? 'پخش' : ''
+      },
+      {
+        id: 'settings',
+        title: 'تنظیمات',
+        desc: 'صدا، حریم خصوصی، زبان',
+        icon: 'settings_gear',
+        tone: 'slate'
+      },
+      {
+        id: 'missions',
+        title: 'ماموریت‌ها',
+        desc: 'جوایز روزانه و فصلی',
+        icon: 'target_gold',
+        tone: 'gold'
+      },
+      {
+        id: 'rules',
+        title: 'قوانین حکم',
+        desc: 'راهنمای کامل و ترفندها',
+        icon: 'book_rules',
+        tone: 'emerald'
+      }
+    ];
 
     container.innerHTML = `
-      <div class="section-header" style="margin-top:2px">
-        <h3 class="section-title">🧭 امکانات اجتماعی و ابزارها</h3>
-      </div>
-
-      <div class="more-menu-grid">
-        <button class="more-menu-card" id="more-btn-clans">
-          <div class="more-menu-icon">🛡️</div>
-          <div class="more-menu-title">${window.HokmI18n.t('clans')}</div>
-          <div class="more-menu-desc">${st.clan ? st.clan.name : 'ساخت یا عضویت در اتحاد'}</div>
-        </button>
-
-        <button class="more-menu-card" id="more-btn-friends">
-          ${pendingFriends > 0 ? `<span class="badge-count" style="top:10px;inset-inline-start:10px">${window.HokmI18n.toDigits(pendingFriends)}</span>` : ''}
-          <div class="more-menu-icon">👥</div>
-          <div class="more-menu-title">${window.HokmI18n.t('friends')}</div>
-          <div class="more-menu-desc">${window.HokmI18n.toDigits(st.friends.list.length)} دوست • درخواست‌ها</div>
-        </button>
-
-        <button class="more-menu-card" id="more-btn-messages">
-          <div class="more-menu-icon">💬</div>
-          <div class="more-menu-title">${window.HokmI18n.t('messages')}</div>
-          <div class="more-menu-desc">خصوصی، عمومی، دربار و اتحاد</div>
-        </button>
-
-        <button class="more-menu-card" id="more-btn-notifs">
-          ${unreadNotifs > 0 ? `<span class="badge-count" style="top:10px;inset-inline-start:10px">${window.HokmI18n.toDigits(unreadNotifs)}</span>` : ''}
-          <div class="more-menu-icon">🔔</div>
-          <div class="more-menu-title">${window.HokmI18n.t('notifications')}</div>
-          <div class="more-menu-desc">${unreadNotifs > 0 ? window.HokmI18n.toDigits(unreadNotifs) + ' اعلان جدید' : 'همه خوانده شده'}</div>
-        </button>
-
-        <button class="more-menu-card" id="more-btn-music">
-          <div class="more-menu-icon">🎵</div>
-          <div class="more-menu-title">${window.HokmI18n.t('musicBox')}</div>
-          <div class="more-menu-desc">تار، سنتور، پیانو و آهنگ دلخواه</div>
-        </button>
-
-        <button class="more-menu-card" id="more-btn-settings">
-          <div class="more-menu-icon">⚙️</div>
-          <div class="more-menu-title">${window.HokmI18n.t('settings')}</div>
-          <div class="more-menu-desc">صدا، حریم خصوصی، زبان و حساب</div>
-        </button>
-      </div>
-
-      <div class="card-gold mt-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="fw-800 fs-13 text-gold">🛍️ دسترسی سریع به بازار و مسابقات</div>
-            <div class="fs-11 text-muted mt-1">مدیریت کلکسیون، خرید VIP و ثبت‌نام در جام‌ها</div>
-          </div>
-          <div class="flex gap-1">
-            <button class="btn btn-gold btn-xs" id="more-quick-market">بازار</button>
-            <button class="btn btn-emerald btn-xs" id="more-quick-tourney">تورنمنت</button>
+      <div class="more-hub-banner">
+        <div class="flex items-center gap-3">
+          ${window.HokmArt.renderAvatar(st.equipped.avatar, st.equipped.frame, 'avatar-md', {
+            level: st.user.level,
+            online: st.settings.privacy.showOnline
+          })}
+          <div style="min-width:0;flex:1">
+            <div class="flex items-center gap-2">
+              <span class="fw-900 fs-15 text-gold">${st.user.name}</span>
+              ${vipActive ? `<span class="tag-pill gold">👑 VIP</span>` : ''}
+            </div>
+            <div class="fs-11 text-secondary mt-1">
+              ${st.clan ? '🛡️ اتحاد: ' + st.clan.name : 'مرکز اجتماعی، تنظیمات و امکانات حکم مستر'}
+            </div>
           </div>
         </div>
-      </div>`;
+        <button class="btn btn-outline-gold btn-xs" id="btn-more-go-market">بازار</button>
+      </div>
 
-    container.querySelector('#more-btn-clans').onclick = () => {
-      window.HokmAudio.playSfx('click');
-      openClans();
-    };
-    container.querySelector('#more-btn-friends').onclick = () => {
-      window.HokmAudio.playSfx('click');
-      openFriends();
-    };
-    container.querySelector('#more-btn-messages').onclick = () => {
-      window.HokmAudio.playSfx('click');
-      openMessages();
-    };
-    container.querySelector('#more-btn-notifs').onclick = () => {
-      window.HokmAudio.playSfx('click');
-      openNotifications();
-    };
-    container.querySelector('#more-btn-music').onclick = () => {
-      window.HokmAudio.playSfx('click');
-      openMusicBox();
-    };
-    container.querySelector('#more-btn-settings').onclick = () => {
-      window.HokmAudio.playSfx('click');
-      openSettings();
-    };
-    container.querySelector('#more-quick-market').onclick = () => {
+      <div class="more-menu-grid aaa-more-grid">
+        ${tiles
+          .map(
+            (t) => `
+          <button class="more-menu-card aaa-more-tile tone-${t.tone}" data-more-open="${t.id}">
+            ${
+              t.count > 0
+                ? `<span class="more-tile-badge count">${window.HokmI18n.toDigits(t.count)}</span>`
+                : t.badge
+                ? `<span class="more-tile-badge pill">${t.badge}</span>`
+                : ''
+            }
+            <div class="more-menu-icon tone-${t.tone}">${window.HokmArt.icon(t.icon)}</div>
+            <div class="more-menu-title">${t.title}</div>
+            <div class="more-menu-desc">${t.desc}</div>
+          </button>`
+          )
+          .join('')}
+      </div>
+
+      <div class="version-footer">حکم مستر • نسخه لوکس ۲.۰ (آماده نصب PWA)</div>`;
+
+    container.querySelector('#btn-more-go-market').onclick = () => {
       window.HokmAudio.playSfx('click');
       window.HokmMarket.open('seasonal');
     };
-    container.querySelector('#more-quick-tourney').onclick = () => {
-      window.HokmAudio.playSfx('click');
-      window.HokmSocial.openTournaments();
-    };
+
+    container.querySelectorAll('[data-more-open]').forEach((btn) => {
+      btn.onclick = () => {
+        window.HokmAudio.playSfx('click');
+        const target = btn.getAttribute('data-more-open');
+        if (target === 'clans') openClans();
+        else if (target === 'friends') openFriends();
+        else if (target === 'messages') openMessages('global');
+        else if (target === 'notifications') openNotifications();
+        else if (target === 'music') openMusicBox();
+        else if (target === 'settings') openSettings();
+        else if (target === 'missions') window.HokmUI.openMissionsSubpage();
+        else if (target === 'rules') openRulesGuide();
+      };
+    });
   }
 
   /* ==========================================================
-     1. CLANS SUBPAGE
+     CLANS SUBPAGE & CREATE CLAN MODAL
   ========================================================== */
   function openCreateClanModal(onCreated) {
-    let selectedEmblem = '👑';
-    let privacy = 'public';
-    const emblems = ['👑', '🦅', '🦁', '🛡️', '🔥', '💎', '🌙', '⚔️'];
+    const emblems = ['🛡️', '🦁', '👑', '🦅', '🔥', '⚔️', '💎', '🌙'];
+    let selectedEmblem = emblems[0];
+    let nameVal = '';
+    let descVal = '';
 
     function renderForm() {
       const body = `
         <div class="input-group">
           <label class="input-label">نشان اتحاد را انتخاب کنید</label>
-          <div class="flex gap-2" style="flex-wrap:wrap">
+          <div class="clan-emblem-picker">
             ${emblems
               .map(
                 (em) => `
-              <button class="btn btn-sm ${selectedEmblem === em ? 'btn-gold' : 'btn-ghost'}" data-emblem="${em}" style="font-size:18px;padding:6px 10px">${em}</button>`
+              <button class="emblem-pick-btn ${selectedEmblem === em ? 'active' : ''}" data-pick-emb="${em}">${em}</button>`
               )
               .join('')}
           </div>
         </div>
         <div class="input-group">
-          <label class="input-label">نام اتحاد</label>
-          <input type="text" class="input" id="inp-clan-name" placeholder="مثلاً شاهان شب یلدا" maxlength="24">
+          <label class="input-label">نام اتحاد (حداقل ۳ حرف)</label>
+          <input type="text" class="input" id="inp-clan-name" value="${nameVal}" maxlength="22" placeholder="مثلاً: عقاب‌های حکم">
         </div>
         <div class="input-group">
-          <label class="input-label">شعار و توضیحات اتحاد</label>
-          <textarea class="textarea" id="inp-clan-desc" rows="2" placeholder="قوانین یا شعار اتحاد خود را بنویسید..."></textarea>
+          <label class="input-label">شعار یا توضیحات اتحاد</label>
+          <input type="text" class="input" id="inp-clan-desc" value="${descVal}" maxlength="60" placeholder="اتحادی برای استادان حکم چهارنفره">
         </div>
-        <div class="input-group">
-          <label class="input-label">نوع عضویت</label>
-          <div class="tabs-bar" style="margin:0">
-            <button class="tab-btn ${privacy === 'public' ? 'active' : ''}" data-cpriv="public">عمومی (عضویت آزاد)</button>
-            <button class="tab-btn ${privacy === 'private' ? 'active' : ''}" data-cpriv="private">خصوصی (با درخواست)</button>
-          </div>
-        </div>
-        <div class="fs-11 text-gold fw-800">هزینه تاسیس اتحاد: ۲,۰۰۰ سکه 🪙</div>`;
+        <div class="qp-wallet-strip" style="margin-bottom:0">
+          <span class="fs-11 text-muted">هزینه ثبت اتحاد:</span>
+          <span class="qp-wallet-chip coins">${window.HokmArt.icon('coin')}<span>۲,۰۰۰ سکه</span></span>
+        </div>`;
 
       window.HokmUI.openModal({
         title: '🛡️ ساخت اتحاد جدید',
-        subtitle: 'اتحاد اختصاصی خود را بسازید و دوستانتان را جمع کنید',
+        subtitle: 'فرمانده اتحاد خود شوید و دوستانتان را جمع کنید',
+        center: true,
         body,
         footer: `
-          <button class="btn btn-gold" style="flex:1" id="btn-submit-clan">ساخت اتحاد (۲,۰۰۰ 🪙)</button>
-          <button class="btn btn-ghost" id="btn-cancel-clan">انصراف</button>`,
+          <button class="btn btn-gold" style="flex:1.2" id="btn-confirm-create-clan">ایجاد اتحاد</button>
+          <button class="btn btn-ghost" style="flex:0.8" id="btn-cancel-create-clan">انصراف</button>`,
         onMount: () => {
-          document.querySelectorAll('[data-emblem]').forEach((b) => {
+          const nameInp = document.getElementById('inp-clan-name');
+          const descInp = document.getElementById('inp-clan-desc');
+
+          document.querySelectorAll('[data-pick-emb]').forEach((b) => {
             b.onclick = () => {
-              selectedEmblem = b.getAttribute('data-emblem');
+              window.HokmAudio.playSfx('click');
+              nameVal = nameInp ? nameInp.value : nameVal;
+              descVal = descInp ? descInp.value : descVal;
+              selectedEmblem = b.getAttribute('data-pick-emb');
               renderForm();
             };
           });
-          document.querySelectorAll('[data-cpriv]').forEach((b) => {
-            b.onclick = () => {
-              privacy = b.getAttribute('data-cpriv');
-              renderForm();
-            };
-          });
-          document.getElementById('btn-cancel-clan').onclick = () => window.HokmUI.closeModal();
-          document.getElementById('btn-submit-clan').onclick = () => {
-            const name = (document.getElementById('inp-clan-name').value || '').trim();
-            const desc = (document.getElementById('inp-clan-desc').value || '').trim();
-            if (name.length < 3) {
-              window.HokmUI.showToast('نام اتحاد باید حداقل ۳ کاراکتر باشد.', 'error');
+
+          document.getElementById('btn-cancel-create-clan').onclick = () => window.HokmUI.closeModal();
+          document.getElementById('btn-confirm-create-clan').onclick = () => {
+            const nm = (nameInp ? nameInp.value : '').trim();
+            const ds = (descInp ? descInp.value : '').trim() || 'اتحاد حرفه‌ای حکم مستر';
+            if (nm.length < 3) {
+              window.HokmUI.showToast('نام اتحاد باید حداقل ۳ حرف باشد.', 'error');
               return;
             }
-            const res = window.HokmState.createClan({ name, desc, emblem: selectedEmblem, privacy });
-            if (res.ok) {
+            const res = window.HokmState.createClan({
+              name: nm,
+              emblem: selectedEmblem,
+              desc: ds,
+              minLevel: 1
+            });
+            if (res && res.ok) {
               window.HokmAudio.playSfx('win');
               window.HokmUI.closeModal();
-              window.HokmUI.showToast('اتحاد «' + res.clan.name + '» با موفقیت تاسیس شد! 🛡️', 'gold');
-              if (onCreated) onCreated();
+              window.HokmUI.showToast('اتحاد «' + nm + '» با موفقیت ایجاد شد! 🛡️', 'gold');
+              if (typeof onCreated === 'function') onCreated();
             } else {
-              window.HokmUI.showToast(res.msg, 'error');
+              window.HokmUI.showToast((res && res.msg) || 'موجودی سکه کافی نیست!', 'error');
             }
           };
         }
@@ -216,79 +268,104 @@ window.HokmMore = (function () {
     function renderClans() {
       const st = window.HokmState.get();
       const myClan = st.clan;
+      const allClans = (window.HokmWorld && window.HokmWorld.CLANS) || [];
+      const query = (clanSearch || '').trim().toLowerCase();
+      const filteredClans = allClans.filter(
+        (c) => !query || (c.name || '').toLowerCase().includes(query) || (c.desc || '').toLowerCase().includes(query)
+      );
 
-      const myClanHtml = myClan
-        ? `
-          <div class="card-gold mb-3">
-            <div class="clan-head mb-2">
-              <div class="clan-emblem">${myClan.emblem}</div>
+      let bodyHtml = '';
+      if (myClan) {
+        const memPct = Math.min(100, Math.round(((myClan.members || 1) / Math.max(1, myClan.maxMembers || 30)) * 100));
+        bodyHtml = `
+          <div class="clan-hq-card mb-3">
+            <div class="clan-head">
+              <div class="clan-emblem lg">${myClan.emblem || '🛡️'}</div>
               <div style="flex:1;min-width:0">
                 <div class="flex items-center gap-2">
-                  <span class="fw-800 fs-15 text-gold">${myClan.name}</span>
-                  <span class="tag-pill green">${myClan.role || 'عضو'}</span>
+                  <h3 style="margin:0;font-size:16px;color:var(--gold-pale)">${myClan.name}</h3>
+                  <span class="tag-pill gold">${myClan.role || 'عضو'}</span>
                 </div>
-                <div class="fs-11 text-muted mt-1">
-                  سطح ${window.HokmI18n.toDigits(myClan.level)} • اعضا ${window.HokmI18n.toDigits(myClan.members)}/${window.HokmI18n.toDigits(myClan.maxMembers)} • قدرت ${window.HokmI18n.formatNumber(myClan.power)}
-                </div>
+                <p class="fs-11 text-secondary" style="margin:3px 0 0">${myClan.desc || 'اتحاد فعال در رقابت‌های فصل ۷'}</p>
               </div>
             </div>
-            <p class="fs-12 text-secondary" style="margin:0 0 10px">${myClan.desc}</p>
-            <div class="flex gap-2">
-              <button class="btn btn-emerald btn-sm" style="flex:1" id="btn-clan-chat">💬 چت اتحاد</button>
-              <button class="btn btn-danger btn-sm" id="btn-clan-leave">خروج</button>
-            </div>
-          </div>`
-        : `
-          <div class="card mb-3 text-center">
-            <div style="font-size:32px;margin-bottom:6px">🛡️</div>
-            <div class="fw-800 fs-14">هنوز عضو هیچ اتحادی نیستید</div>
-            <p class="fs-11 text-muted mt-1 mb-3">اتحاد خود را بسازید یا به یکی از اتحادهای برتر زیر بپیوندید.</p>
-            <button class="btn btn-gold btn-sm" id="btn-create-clan">+ ساخت اتحاد جدید</button>
-          </div>`;
 
-      const otherClansHtml = window.HokmWorld.CLANS.filter((c) => !myClan || c.id !== myClan.id)
-        .map(
-          (cl) => `
-          <div class="clan-card">
-            <div class="clan-head">
-              <div class="clan-emblem">${cl.emblem}</div>
-              <div style="flex:1;min-width:0">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="fw-800 fs-14">${cl.name}</span>
-                  <span class="tag-pill ${cl.privacy === 'public' ? 'green' : 'purple'}">${cl.privacy === 'public' ? 'عمومی' : 'خصوصی'}</span>
-                </div>
-                <div class="fs-11 text-muted mt-1">
-                  سطح ${window.HokmI18n.toDigits(cl.level)} • ${window.HokmI18n.toDigits(cl.members)}/${window.HokmI18n.toDigits(cl.maxMembers)} عضو • ⚡ ${window.HokmI18n.formatNumber(cl.power)}
-                </div>
+            <div class="tourney-meta-grid mt-3">
+              <div class="tourney-meta-box">
+                <span class="tourney-meta-label">امتیاز اتحاد</span>
+                <span class="tourney-meta-val text-gold">${window.HokmI18n.formatCompact(myClan.score || 12400)}</span>
+              </div>
+              <div class="tourney-meta-box">
+                <span class="tourney-meta-label">اعضا</span>
+                <span class="tourney-meta-val text-emerald">${window.HokmI18n.toDigits(myClan.members || 1)}/${window.HokmI18n.toDigits(myClan.maxMembers || 30)}</span>
+              </div>
+              <div class="tourney-meta-box">
+                <span class="tourney-meta-label">حداقل سطح</span>
+                <span class="tourney-meta-val">${window.HokmI18n.toDigits(myClan.minLevel || 1)}</span>
               </div>
             </div>
-            <p class="fs-12 text-secondary" style="margin:0">${cl.desc}</p>
-            <div class="flex justify-between items-center">
-              <span class="fs-11 text-gold">قدرت اتحاد: ${window.HokmI18n.formatCompact(cl.power)}</span>
-              ${
-                myClan
-                  ? `<span class="tag-pill">ابتدا از اتحاد فعلی خارج شوید</span>`
-                  : `<button class="btn ${cl.privacy === 'public' ? 'btn-emerald' : 'btn-outline-gold'} btn-xs" data-join-clan="${cl.id}">
-                       ${cl.privacy === 'public' ? 'عضویت فوری' : 'ارسال درخواست'}
-                     </button>`
-              }
+
+            <div class="mt-3">
+              <div class="progress-bar"><div class="progress-fill emerald" style="width:${memPct}%"></div></div>
             </div>
-          </div>`
-        )
+
+            <div class="flex gap-2 mt-3">
+              <button class="btn btn-emerald btn-sm" style="flex:1.3" id="btn-clan-open-chat">💬 ورود به چت اتحاد</button>
+              <button class="btn btn-danger btn-sm" style="flex:0.7" id="btn-clan-leave">خروج</button>
+            </div>
+          </div>
+
+          <div class="section-header">
+            <h3 class="section-title"><span>اتحادهای برتر فصل</span></h3>
+          </div>`;
+      } else {
+        bodyHtml = `
+          <div class="card-gold mb-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="fw-800 fs-14 text-gold">به یک اتحاد بپیوندید!</div>
+                <div class="fs-11 text-secondary mt-1">همراه هم‌اتحادی‌ها امتیاز فصلی جمع کنید و در چت اختصاصی اتحاد گپ بزنید.</div>
+              </div>
+              <button class="btn btn-gold btn-sm" id="btn-open-create-clan" style="flex-shrink:0">+ ساخت اتحاد</button>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <input type="search" class="input" id="inp-clan-search" value="${clanSearch}" placeholder="جست‌وجوی نام اتحاد...">
+          </div>`;
+      }
+
+      bodyHtml += filteredClans
+        .map((c) => {
+          const isMine = myClan && myClan.id === c.id;
+          return `
+            <div class="clan-card ${isMine ? 'card-gold' : ''}">
+              <div class="clan-head">
+                <div class="clan-emblem">${c.emblem || '🛡️'}</div>
+                <div style="flex:1;min-width:0">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="fw-900 fs-14 text-gold">${c.name}</span>
+                    <span class="tag-pill blue">★ ${window.HokmI18n.formatCompact(c.score || 0)}</span>
+                  </div>
+                  <div class="fs-11 text-muted mt-1">${c.desc || ''}</div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between pt-2" style="border-top:1px solid rgba(255,255,255,0.07)">
+                <span class="fs-11 text-secondary">اعضا: ${window.HokmI18n.toDigits(c.members || 12)}/${window.HokmI18n.toDigits(c.maxMembers || 30)} • سطح ${window.HokmI18n.toDigits(c.minLevel || 1)}+</span>
+                ${
+                  isMine
+                    ? `<span class="tag-pill green">اتحاد شما ✓</span>`
+                    : !myClan
+                    ? `<button class="btn btn-emerald btn-xs" data-join-clan="${c.id}">عضویت</button>`
+                    : `<span class="fs-11 text-muted">عضو اتحاد دیگر</span>`
+                }
+              </div>
+            </div>`;
+        })
         .join('');
 
-      const html = `
-        <div class="section-header" style="margin-top:0">
-          <h3 class="section-title">اتحاد من</h3>
-        </div>
-        ${myClanHtml}
-        <div class="section-header">
-          <h3 class="section-title">دیگر اتحادها</h3>
-        </div>
-        <div>${otherClansHtml}</div>`;
-
-      window.HokmUI.openSubpage(window.HokmI18n.t('clans'), html, (bodyEl) => {
-        const createBtn = bodyEl.querySelector('#btn-create-clan');
+      window.HokmUI.openSubpage('اتحادها (کلن)', bodyHtml, (bodyEl) => {
+        const createBtn = bodyEl.querySelector('#btn-open-create-clan');
         if (createBtn) {
           createBtn.onclick = () => {
             window.HokmAudio.playSfx('click');
@@ -296,7 +373,20 @@ window.HokmMore = (function () {
           };
         }
 
-        const chatBtn = bodyEl.querySelector('#btn-clan-chat');
+        const searchInp = bodyEl.querySelector('#inp-clan-search');
+        if (searchInp) {
+          searchInp.oninput = () => {
+            clanSearch = searchInp.value;
+            renderClans();
+            const again = document.getElementById('inp-clan-search');
+            if (again) {
+              again.focus();
+              again.selectionStart = again.selectionEnd = again.value.length;
+            }
+          };
+        }
+
+        const chatBtn = bodyEl.querySelector('#btn-clan-open-chat');
         if (chatBtn) {
           chatBtn.onclick = () => {
             window.HokmAudio.playSfx('click');
@@ -309,7 +399,7 @@ window.HokmMore = (function () {
           leaveBtn.onclick = () => {
             window.HokmUI.openConfirmModal({
               title: 'خروج از اتحاد',
-              message: 'آیا مطمئن هستید می‌خواهید از اتحاد فعلی خارج شوید؟',
+              message: 'آیا مطمئن هستید می‌خواهید اتحاد فعلی خود را ترک کنید؟',
               confirmText: 'بله، خروج',
               danger: true,
               onConfirm: () => {
@@ -321,17 +411,18 @@ window.HokmMore = (function () {
           };
         }
 
-        bodyEl.querySelectorAll('[data-join-clan]').forEach((btn) => {
-          btn.onclick = () => {
-            const cl = window.HokmWorld.CLANS.find((c) => c.id === btn.getAttribute('data-join-clan'));
-            if (!cl) return;
-            window.HokmAudio.playSfx('hokm');
-            if (cl.privacy === 'private') {
-              window.HokmUI.showToast('درخواست عضویت شما برای «' + cl.name + '» ارسال و با تایید فوری پذیرفته شد!', 'gold');
-            } else {
-              window.HokmUI.showToast('به اتحاد «' + cl.name + '» خوش آمدید! 🛡️', 'success');
+        bodyEl.querySelectorAll('[data-join-clan]').forEach((b) => {
+          b.onclick = () => {
+            const id = b.getAttribute('data-join-clan');
+            const target = allClans.find((x) => x.id === id);
+            if (!target) return;
+            if (st.user.level < (target.minLevel || 1)) {
+              window.HokmUI.showToast('برای عضویت در این اتحاد حداقل سطح ' + window.HokmI18n.toDigits(target.minLevel) + ' لازم است.', 'error');
+              return;
             }
-            window.HokmState.joinClan(cl);
+            window.HokmState.joinClan(target);
+            window.HokmAudio.playSfx('win');
+            window.HokmUI.showToast('به اتحاد «' + target.name + '» خوش آمدید! 🛡️', 'gold');
             renderClans();
           };
         });
@@ -342,40 +433,61 @@ window.HokmMore = (function () {
   }
 
   /* ==========================================================
-     2. FRIENDS SUBPAGE
+     BOT / FRIEND PROFILE MODAL
   ========================================================== */
   function openBotProfileModal(bot) {
+    if (!bot) return;
     const st = window.HokmState.get();
-    const isFriend = st.friends.list.includes(bot.id);
-    const rank = window.HokmI18n.getRankInfo(bot.level);
+    const isFriend = getFriendIds(st).includes(bot.id);
+    const rank = window.HokmI18n.getRankInfo(bot.level || 5);
+    const games = bot.games || 96;
+    const wins = bot.wins || 58;
+    const wr = Math.round((wins / Math.max(1, games)) * 100);
+
+    const body = `
+      <div class="flex-col items-center text-center mb-3">
+        ${window.HokmArt.renderAvatar(bot.avatar || 'av_classic', bot.frame || 'fr_none', 'avatar-xl', {
+          level: bot.level || 5,
+          online: bot.online !== false
+        })}
+        <h3 style="margin:10px 0 4px;font-size:18px;color:var(--gold-pale)">${bot.name}</h3>
+        <div class="flex items-center gap-2">
+          <span class="tag-pill gold">${rank.title}</span>
+          <span class="tag-pill ${bot.online !== false ? 'green' : ''}">${bot.online !== false ? 'آنلاین' : 'آفلاین'}</span>
+        </div>
+      </div>
+
+      <div class="tourney-meta-grid">
+        <div class="tourney-meta-box">
+          <span class="tourney-meta-label">مهارت</span>
+          <span class="tourney-meta-val text-emerald">${window.HokmI18n.formatNumber(bot.skill || 1520)}</span>
+        </div>
+        <div class="tourney-meta-box">
+          <span class="tourney-meta-label">تعداد بازی</span>
+          <span class="tourney-meta-val">${window.HokmI18n.toDigits(games)}</span>
+        </div>
+        <div class="tourney-meta-box">
+          <span class="tourney-meta-label">نرخ برد</span>
+          <span class="tourney-meta-val text-gold">${window.HokmI18n.toDigits(wr)}%</span>
+        </div>
+      </div>`;
+
+    const footer = `
+      <button class="btn btn-emerald btn-sm" style="flex:1" id="btn-bot-invite-pr">دعوت به میز خصوصی</button>
+      ${
+        isFriend
+          ? `<button class="btn btn-danger btn-sm" id="btn-bot-block">مسدود</button>`
+          : `<button class="btn btn-gold btn-sm" id="btn-bot-add">+ دوستی</button>`
+      }`;
 
     window.HokmUI.openModal({
-      title: 'نمایه بازیکن',
+      title: 'پروفایل بازیکن',
       center: true,
-      body: `
-        <div class="flex-col items-center text-center gap-2">
-          ${window.HokmArt.renderAvatar(bot.avatar, bot.frame, 'avatar-lg', { online: bot.online, level: bot.level })}
-          <div class="fw-800 fs-15 mt-1">${bot.name}</div>
-          <div class="flex gap-2">
-            <span class="tag-pill gold">سطح ${window.HokmI18n.toDigits(bot.level)} • ${rank.title}</span>
-            <span class="tag-pill ${bot.online ? 'green' : ''}">${bot.online ? 'آنلاین' : 'آفلاین'}</span>
-          </div>
-          <div class="card mt-2" style="width:100%">
-            <div class="flex justify-between fs-12">
-              <span class="text-muted">مهارت حکم</span>
-              <span class="fw-800 text-emerald">${window.HokmI18n.formatNumber(bot.skill)}</span>
-            </div>
-          </div>
-        </div>`,
-      footer: `
-        <button class="btn btn-emerald btn-sm" style="flex:1" id="btn-bot-invite">دعوت به اتاق</button>
-        ${
-          isFriend
-            ? `<button class="btn btn-danger btn-sm" id="btn-bot-block">مسدود</button>`
-            : `<button class="btn btn-gold btn-sm" id="btn-bot-add">افزودن دوست</button>`
-        }`,
+      body,
+      footer,
       onMount: () => {
-        document.getElementById('btn-bot-invite').onclick = () => {
+        document.getElementById('btn-bot-invite-pr').onclick = () => {
+          window.HokmAudio.playSfx('click');
           window.HokmUI.closeModal();
           window.HokmUI.openPrivateRoomModal(bot);
         };
@@ -383,8 +495,9 @@ window.HokmMore = (function () {
         if (addBtn) {
           addBtn.onclick = () => {
             window.HokmState.addFriend(bot.id);
+            window.HokmAudio.playSfx('coin');
             window.HokmUI.closeModal();
-            window.HokmUI.showToast(bot.name + ' به لیست دوستان اضافه شد.', 'success');
+            window.HokmUI.showToast(bot.name + ' به لیست دوستان اضافه شد! 🤝', 'gold');
             openFriends();
           };
         }
@@ -392,6 +505,7 @@ window.HokmMore = (function () {
         if (blkBtn) {
           blkBtn.onclick = () => {
             window.HokmState.blockUser(bot.id);
+            window.HokmAudio.playSfx('click');
             window.HokmUI.closeModal();
             window.HokmUI.showToast(bot.name + ' مسدود شد.', 'info');
             openFriends();
@@ -401,108 +515,111 @@ window.HokmMore = (function () {
     });
   }
 
+  /* ==========================================================
+     FRIENDS SUBPAGE
+  ========================================================== */
   function openFriends() {
     function renderFriends() {
       const st = window.HokmState.get();
-      const blockedSet = new Set(st.friends.blocked || []);
-      const friendBots = window.HokmWorld.BOTS.filter((b) => st.friends.list.includes(b.id) && !blockedSet.has(b.id));
-      const reqBots = window.HokmWorld.BOTS.filter((b) => st.friends.requests.includes(b.id) && !blockedSet.has(b.id));
+      const friendIds = getFriendIds(st);
+      const reqIds = (st.friends && st.friends.requests) || [];
+      const blockedIds = (st.friends && st.friends.blocked) || [];
+      const allBots = (window.HokmWorld && window.HokmWorld.BOTS) || [];
+      const q = (friendsSearch || '').trim().toLowerCase();
 
       let listHtml = '';
-
-      if (friendsTab === 'friends') {
+      if (friendsTab === 'list') {
+        const friends = ((st.friends && st.friends.list) || []).map(resolveBot).filter(Boolean);
         listHtml =
-          friendBots.length === 0
+          friends.length === 0
             ? `<div class="empty-state">
-                 <div class="empty-state-icon">👥</div>
-                 <h4 class="empty-state-title">لیست دوستان خالی است</h4>
-                 <p class="empty-state-desc">از تب جست‌وجو بازیکنان جدید پیدا کنید یا درخواست‌ها را تایید کنید.</p>
+                 <div class="empty-state-icon">🤝</div>
+                 <h4 class="empty-state-title">لیست دوستانتان خالی است</h4>
+                 <p class="empty-state-desc">از تب «جست‌وجو» یا پس از پایان هر بازی، بازیکنان حرفه‌ای را به دوستانتان اضافه کنید.</p>
                </div>`
-            : friendBots
+            : friends
                 .map(
-                  (b) => `
+                  (fr) => `
                 <div class="friend-card">
-                  <button class="flex items-center gap-2" style="text-align:start;flex:1;min-width:0" data-view-bot="${b.id}">
-                    ${window.HokmArt.renderAvatar(b.avatar, b.frame, 'avatar-sm', { online: b.online, level: b.level })}
+                  <div class="flex items-center gap-2" style="min-width:0;flex:1;cursor:pointer" data-view-bot="${fr.id}">
+                    ${window.HokmArt.renderAvatar(fr.avatar, fr.frame, 'avatar-sm', { level: fr.level, online: fr.online !== false })}
                     <div style="min-width:0">
-                      <div class="fw-800 fs-13">${b.name}</div>
-                      <div class="fs-11 text-muted">${b.online ? '🟢 آنلاین' : '⚪ آفلاین'} • مهارت ${window.HokmI18n.formatNumber(b.skill)}</div>
+                      <div class="fw-800 fs-13" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${fr.name}</div>
+                      <div class="fs-11 text-muted">${window.HokmI18n.getRankInfo(fr.level || 1).title} • مهارت ${window.HokmI18n.formatNumber(fr.skill || 1500)}</div>
                     </div>
-                  </button>
-                  <div class="flex gap-1">
-                    <button class="btn btn-ghost btn-xs" data-chat-bot="${b.id}" title="چت">💬</button>
-                    <button class="btn btn-emerald btn-xs" data-invite-bot="${b.id}">دعوت</button>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button class="btn btn-emerald btn-xs" data-invite-fr="${fr.id}">دعوت</button>
+                    <button class="btn btn-ghost btn-xs" data-view-bot="${fr.id}">پروفایل</button>
                   </div>
                 </div>`
                 )
                 .join('');
       } else if (friendsTab === 'requests') {
+        const reqs = reqIds.map(resolveBot).filter(Boolean);
         listHtml =
-          reqBots.length === 0
+          reqs.length === 0
             ? `<div class="empty-state">
                  <div class="empty-state-icon">📩</div>
                  <h4 class="empty-state-title">درخواست دوستی جدیدی ندارید</h4>
-                 <p class="empty-state-desc">وقتی بازیکنان برای شما درخواست دوستی بفرستند اینجا نمایش داده می‌شود.</p>
+                 <p class="empty-state-desc">هر زمان بازیکنی برایتان درخواست دوستی بفرستد اینجا نمایش داده می‌شود.</p>
                </div>`
-            : reqBots
+            : reqs
                 .map(
-                  (b) => `
+                  (rq) => `
                 <div class="friend-card">
-                  <div class="flex items-center gap-2">
-                    ${window.HokmArt.renderAvatar(b.avatar, b.frame, 'avatar-sm', { online: b.online, level: b.level })}
-                    <div>
-                      <div class="fw-800 fs-13">${b.name}</div>
-                      <div class="fs-11 text-muted">سطح ${window.HokmI18n.toDigits(b.level)} • ${window.HokmI18n.getRankInfo(b.level).title}</div>
+                  <div class="flex items-center gap-2" style="min-width:0;flex:1">
+                    ${window.HokmArt.renderAvatar(rq.avatar, rq.frame, 'avatar-sm', { level: rq.level, online: true })}
+                    <div style="min-width:0">
+                      <div class="fw-800 fs-13">${rq.name}</div>
+                      <div class="fs-11 text-gold">درخواست دوستی برای شما</div>
                     </div>
                   </div>
-                  <div class="flex gap-1">
-                    <button class="btn btn-emerald btn-xs" data-accept-req="${b.id}">تایید</button>
-                    <button class="btn btn-ghost btn-xs" data-reject-req="${b.id}">رد</button>
+                  <div class="flex items-center gap-1">
+                    <button class="btn btn-emerald btn-xs" data-acc-fr="${rq.id}">قبول ✓</button>
+                    <button class="btn btn-danger btn-xs" data-rej-fr="${rq.id}">رد</button>
                   </div>
                 </div>`
                 )
                 .join('');
       } else {
-        const q = friendsSearch.trim().toLowerCase();
-        const searchPool = window.HokmWorld.BOTS.filter(
-          (b) => !blockedSet.has(b.id) && (!q || b.name.toLowerCase().includes(q))
+        const candidates = allBots.filter(
+          (b) =>
+            !friendIds.includes(b.id) &&
+            !blockedIds.includes(b.id) &&
+            (!q || b.name.toLowerCase().includes(q))
         );
         listHtml = `
-          <div class="search-bar">
-            <span class="search-bar-icon">${window.HokmArt.icon('search')}</span>
-            <input type="text" class="input" id="inp-friend-search" placeholder="نام بازیکن را وارد کنید..." value="${friendsSearch}">
+          <div class="input-group">
+            <input type="search" class="input" id="inp-friends-search" value="${friendsSearch}" placeholder="نام بازیکن را جست‌وجو کنید...">
           </div>
-          ${searchPool
-            .map((b) => {
-              const already = st.friends.list.includes(b.id);
-              return `
-                <div class="friend-card">
-                  <button class="flex items-center gap-2" style="text-align:start;flex:1" data-view-bot="${b.id}">
-                    ${window.HokmArt.renderAvatar(b.avatar, b.frame, 'avatar-sm', { online: b.online, level: b.level })}
-                    <div>
-                      <div class="fw-800 fs-13">${b.name}</div>
-                      <div class="fs-11 text-muted">سطح ${window.HokmI18n.toDigits(b.level)} • مهارت ${window.HokmI18n.formatNumber(b.skill)}</div>
-                    </div>
-                  </button>
-                  ${
-                    already
-                      ? `<span class="tag-pill green">دوست شما ✓</span>`
-                      : `<button class="btn btn-gold btn-xs" data-add-friend="${b.id}">+ افزودن</button>`
-                  }
-                </div>`;
-            })
+          ${candidates
+            .slice(0, 14)
+            .map(
+              (b) => `
+            <div class="friend-card">
+              <div class="flex items-center gap-2" style="min-width:0;flex:1;cursor:pointer" data-view-bot="${b.id}">
+                ${window.HokmArt.renderAvatar(b.avatar, b.frame, 'avatar-sm', { level: b.level, online: b.online !== false })}
+                <div style="min-width:0">
+                  <div class="fw-800 fs-13">${b.name}</div>
+                  <div class="fs-11 text-muted">${window.HokmI18n.getRankInfo(b.level || 1).title} • مهارت ${window.HokmI18n.formatNumber(b.skill || 1500)}</div>
+                </div>
+              </div>
+              <button class="btn btn-gold btn-xs" data-add-fr="${b.id}">+ افزودن</button>
+            </div>`
+            )
             .join('')}`;
       }
 
-      const html = `
+      const bodyHtml = `
         <div class="tabs-bar">
-          <button class="tab-btn ${friendsTab === 'friends' ? 'active' : ''}" data-fr-tab="friends">دوستان (${window.HokmI18n.toDigits(friendBots.length)})</button>
-          <button class="tab-btn ${friendsTab === 'requests' ? 'active' : ''}" data-fr-tab="requests">درخواست‌ها (${window.HokmI18n.toDigits(reqBots.length)})</button>
-          <button class="tab-btn ${friendsTab === 'search' ? 'active' : ''}" data-fr-tab="search">جست‌وجو</button>
+          <button class="tab-btn ${friendsTab === 'list' ? 'active' : ''}" data-fr-tab="list">دوستان (${window.HokmI18n.toDigits(friendIds.length)})</button>
+          <button class="tab-btn ${friendsTab === 'requests' ? 'active' : ''}" data-fr-tab="requests">درخواست‌ها ${reqIds.length > 0 ? '(' + window.HokmI18n.toDigits(reqIds.length) + ')' : ''}</button>
+          <button class="tab-btn ${friendsTab === 'find' ? 'active' : ''}" data-fr-tab="find">جست‌وجو</button>
         </div>
-        <div>${listHtml}</div>`;
+        ${listHtml}`;
 
-      window.HokmUI.openSubpage(window.HokmI18n.t('friends'), html, (bodyEl) => {
+      window.HokmUI.openSubpage('دوستان', bodyHtml, (bodyEl) => {
         bodyEl.querySelectorAll('[data-fr-tab]').forEach((b) => {
           b.onclick = () => {
             window.HokmAudio.playSfx('click');
@@ -511,53 +628,56 @@ window.HokmMore = (function () {
           };
         });
 
-        const sInp = bodyEl.querySelector('#inp-friend-search');
+        const sInp = bodyEl.querySelector('#inp-friends-search');
         if (sInp) {
-          sInp.oninput = (e) => {
-            friendsSearch = e.target.value;
+          sInp.oninput = () => {
+            friendsSearch = sInp.value;
             renderFriends();
+            const again = document.getElementById('inp-friends-search');
+            if (again) {
+              again.focus();
+              again.selectionStart = again.selectionEnd = again.value.length;
+            }
           };
         }
 
-        bodyEl.querySelectorAll('[data-view-bot]').forEach((b) => {
-          b.onclick = () => {
-            const bot = window.HokmWorld.BOTS.find((x) => x.id === b.getAttribute('data-view-bot'));
-            if (bot) openBotProfileModal(bot);
+        bodyEl.querySelectorAll('[data-view-bot]').forEach((el) => {
+          el.onclick = () => {
+            window.HokmAudio.playSfx('click');
+            openBotProfileModal(resolveBot(el.getAttribute('data-view-bot')));
           };
         });
 
-        bodyEl.querySelectorAll('[data-chat-bot]').forEach((b) => {
-          b.onclick = () => openMessages('private');
-        });
-
-        bodyEl.querySelectorAll('[data-invite-bot]').forEach((b) => {
+        bodyEl.querySelectorAll('[data-invite-fr]').forEach((b) => {
           b.onclick = () => {
-            const bot = window.HokmWorld.BOTS.find((x) => x.id === b.getAttribute('data-invite-bot'));
-            window.HokmUI.openPrivateRoomModal(bot);
+            window.HokmAudio.playSfx('click');
+            window.HokmUI.openPrivateRoomModal(resolveBot(b.getAttribute('data-invite-fr')));
           };
         });
 
-        bodyEl.querySelectorAll('[data-accept-req]').forEach((b) => {
+        bodyEl.querySelectorAll('[data-acc-fr]').forEach((b) => {
           b.onclick = () => {
+            window.HokmState.acceptFriend(b.getAttribute('data-acc-fr'));
             window.HokmAudio.playSfx('coin');
-            window.HokmState.acceptFriend(b.getAttribute('data-accept-req'));
-            window.HokmUI.showToast('درخواست دوستی تایید شد!', 'success');
+            window.HokmUI.showToast('درخواست دوستی پذیرفته شد! 🤝', 'success');
             renderFriends();
           };
         });
 
-        bodyEl.querySelectorAll('[data-reject-req]').forEach((b) => {
+        bodyEl.querySelectorAll('[data-rej-fr]').forEach((b) => {
           b.onclick = () => {
-            window.HokmState.rejectFriend(b.getAttribute('data-reject-req'));
+            window.HokmState.rejectFriend(b.getAttribute('data-rej-fr'));
+            window.HokmAudio.playSfx('click');
             renderFriends();
           };
         });
 
-        bodyEl.querySelectorAll('[data-add-friend]').forEach((b) => {
+        bodyEl.querySelectorAll('[data-add-fr]').forEach((b) => {
           b.onclick = () => {
-            window.HokmAudio.playSfx('notify');
-            window.HokmState.addFriend(b.getAttribute('data-add-friend'));
-            window.HokmUI.showToast('بازیکن به لیست دوستان شما اضافه شد!', 'success');
+            const bot = resolveBot(b.getAttribute('data-add-fr'));
+            window.HokmState.addFriend(b.getAttribute('data-add-fr'));
+            window.HokmAudio.playSfx('coin');
+            window.HokmUI.showToast((bot ? bot.name : 'بازیکن') + ' به لیست دوستان اضافه شد!', 'gold');
             renderFriends();
           };
         });
@@ -568,91 +688,106 @@ window.HokmMore = (function () {
   }
 
   /* ==========================================================
-     3. MESSAGES SUBPAGE (4 TABS)
+     MESSAGES / LIVE CHAT LOUNGE
   ========================================================== */
   function openMessages(initialTab) {
-    if (initialTab) messagesTab = initialTab;
+    if (initialTab) msgTab = initialTab;
 
     function renderMessages() {
       const st = window.HokmState.get();
-      const msgs = st.messages[messagesTab] || [];
-      const clanMissing = messagesTab === 'clan' && !st.clan;
+      const dmKey = getDmChannelKey(st);
+      const activeKey = msgTab === 'clan' ? 'clan' : msgTab === 'dm' ? dmKey : 'global';
+      const list = (st.messages && st.messages[activeKey]) || [];
+      const clanLocked = msgTab === 'clan' && !st.clan;
 
-      const listHtml = clanMissing
-        ? `<div class="empty-state">
-             <div class="empty-state-icon">🛡️</div>
-             <h4 class="empty-state-title">عضو اتحادی نیستید</h4>
-             <p class="empty-state-desc">برای گفت‌وگو در تالار اتحاد، ابتدا از بخش اتحادها عضو یک اتحاد شوید.</p>
-             <button class="btn btn-gold btn-sm mt-2" id="btn-msg-go-clans">رفتن به اتحادها</button>
-           </div>`
-        : msgs.length === 0
-        ? `<div class="empty-state">
-             <div class="empty-state-icon">💬</div>
-             <h4 class="empty-state-title">هنوز پیامی در این بخش نیست</h4>
-             <p class="empty-state-desc">اولین پیام را ارسال کنید و گفت‌وگو را شروع کنید.</p>
-           </div>`
-        : msgs
-            .map(
-              (m) => `
-            <div class="chat-bubble ${m.mine ? 'mine' : ''}">
-              ${!m.mine ? `<div class="chat-sender">${m.sender}</div>` : ''}
-              <div class="chat-text">${m.text}</div>
-              <div class="chat-time">${m.time}</div>
-            </div>`
-            )
-            .join('');
+      const quickReplies = ['سلام به همه حکم‌بازها! 🌹', 'پایه یه میز ۴ نفره؟ 🃏', 'کی تو جام بلده ثبت‌نام کرده؟ 🏆'];
 
-      const html = `
+      const bodyHtml = `
         <div class="tabs-bar">
-          <button class="tab-btn ${messagesTab === 'private' ? 'active' : ''}" data-msg-tab="private">خصوصی</button>
-          <button class="tab-btn ${messagesTab === 'public' ? 'active' : ''}" data-msg-tab="public">عمومی</button>
-          <button class="tab-btn ${messagesTab === 'court' ? 'active' : ''}" data-msg-tab="court">دربار</button>
-          <button class="tab-btn ${messagesTab === 'clan' ? 'active' : ''}" data-msg-tab="clan">اتحاد</button>
+          <button class="tab-btn ${msgTab === 'global' ? 'active' : ''}" data-msg-tab="global">تالار عمومی</button>
+          <button class="tab-btn ${msgTab === 'clan' ? 'active' : ''}" data-msg-tab="clan">چت اتحاد</button>
+          ${dmKey !== 'global' ? `<button class="tab-btn ${msgTab === 'dm' ? 'active' : ''}" data-msg-tab="dm">پیام دوستان</button>` : ''}
         </div>
 
-        <div class="chat-wrap">
-          <div class="chat-messages" id="chat-messages-scroll">${listHtml}</div>
-          ${
-            !clanMissing
-              ? `<div class="chat-composer">
-                   <input type="text" class="input" id="inp-chat-msg" placeholder="پیام خود را بنویسید..." maxlength="160">
-                   <button class="btn btn-gold" id="btn-send-chat">ارسال</button>
-                 </div>`
-              : ''
-          }
-        </div>`;
+        ${
+          clanLocked
+            ? `<div class="empty-state">
+                 <div class="empty-state-icon">🛡️</div>
+                 <h4 class="empty-state-title">هنوز عضو اتحادی نیستید</h4>
+                 <p class="empty-state-desc">برای استفاده از چت اختصاصی اتحاد، ابتدا در بخش اتحادها عضو شوید یا اتحاد خود را بسازید.</p>
+                 <button class="btn btn-gold btn-sm mt-3" id="btn-msg-go-clans">ورود به اتحادها</button>
+               </div>`
+            : `<div class="chat-wrap">
+                 <div class="chat-messages" id="chat-messages-box">
+                   ${
+                     list.length === 0
+                       ? `<div class="empty-state"><p class="empty-state-desc">اولین پیام را ارسال کنید...</p></div>`
+                       : list
+                           .map(
+                             (m) => `
+                           <div class="chat-bubble ${m.mine ? 'mine' : ''}">
+                             ${!m.mine ? `<div class="chat-sender">${m.sender || 'بازیکن'}</div>` : ''}
+                             <div class="chat-text">${m.text || ''}</div>
+                             <div class="chat-time">${m.time || 'الآن'}</div>
+                           </div>`
+                           )
+                           .join('')
+                   }
+                 </div>
 
-      window.HokmUI.openSubpage(window.HokmI18n.t('messages'), html, (bodyEl) => {
-        const scrollEl = bodyEl.querySelector('#chat-messages-scroll');
-        if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
+                 <div class="chips-scroll" style="padding-bottom:6px;margin-bottom:4px">
+                   ${quickReplies
+                     .map((q) => `<button class="chip" data-quick-chat="${q}">${q}</button>`)
+                     .join('')}
+                 </div>
+
+                 <div class="chat-composer">
+                   <input type="text" class="input" id="inp-chat-text" placeholder="پیام خود را بنویسید..." maxlength="140">
+                   <button class="btn btn-gold btn-sm" id="btn-send-chat">ارسال</button>
+                 </div>
+               </div>`
+        }`;
+
+      window.HokmUI.openSubpage('گفت‌وگوها', bodyHtml, (bodyEl) => {
+        const box = bodyEl.querySelector('#chat-messages-box');
+        if (box) box.scrollTop = box.scrollHeight;
 
         bodyEl.querySelectorAll('[data-msg-tab]').forEach((b) => {
           b.onclick = () => {
             window.HokmAudio.playSfx('click');
-            messagesTab = b.getAttribute('data-msg-tab');
+            msgTab = b.getAttribute('data-msg-tab');
             renderMessages();
           };
         });
 
-        const goClan = bodyEl.querySelector('#btn-msg-go-clans');
-        if (goClan) goClan.onclick = () => openClans();
+        const goClanBtn = bodyEl.querySelector('#btn-msg-go-clans');
+        if (goClanBtn) {
+          goClanBtn.onclick = () => openClans();
+        }
+
+        function doSend(customText) {
+          const inp = bodyEl.querySelector('#inp-chat-text');
+          const txt = typeof customText === 'string' ? customText : inp ? inp.value : '';
+          if (!txt || !txt.trim()) return;
+          const ok = window.HokmState.sendChatMessage(activeKey, txt.trim());
+          if (ok !== false) {
+            window.HokmAudio.playSfx('chat');
+            renderMessages();
+          }
+        }
 
         const sendBtn = bodyEl.querySelector('#btn-send-chat');
-        const inp = bodyEl.querySelector('#inp-chat-msg');
-        function doSend() {
-          if (!inp) return;
-          const txt = inp.value.trim();
-          if (!txt) return;
-          window.HokmState.sendChatMessage(messagesTab, txt);
-          window.HokmAudio.playSfx('chat');
-          renderMessages();
-        }
-        if (sendBtn) sendBtn.onclick = doSend;
-        if (inp) {
-          inp.onkeydown = (e) => {
+        const inpEl = bodyEl.querySelector('#inp-chat-text');
+        if (sendBtn) sendBtn.onclick = () => doSend();
+        if (inpEl) {
+          inpEl.onkeydown = (e) => {
             if (e.key === 'Enter') doSend();
           };
         }
+
+        bodyEl.querySelectorAll('[data-quick-chat]').forEach((b) => {
+          b.onclick = () => doSend(b.getAttribute('data-quick-chat'));
+        });
       });
     }
 
@@ -660,216 +795,225 @@ window.HokmMore = (function () {
   }
 
   /* ==========================================================
-     4. NOTIFICATIONS SUBPAGE
+     NOTIFICATIONS SUBPAGE
   ========================================================== */
   function openNotifications() {
     function renderNotifs() {
       const st = window.HokmState.get();
-      let list = st.notifications || [];
-      if (notifFilter === 'unread') {
-        list = list.filter((n) => !n.read);
-      } else if (notifFilter !== 'all') {
-        list = list.filter((n) => n.category === notifFilter);
-      }
+      const all = st.notifications || [];
+      const shown = notifFilter === 'unread' ? all.filter((n) => !n.read) : all;
 
-      const html = `
-        <div class="chips-scroll">
-          ${NOTIF_CATEGORIES.map(
-            (c) => `<button class="chip ${notifFilter === c.id ? 'active' : ''}" data-nf-cat="${c.id}">${c.label}</button>`
-          ).join('')}
+      const bodyHtml = `
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex gap-2">
+            <button class="chip ${notifFilter === 'all' ? 'active' : ''}" data-nf-flt="all">همه (${window.HokmI18n.toDigits(all.length)})</button>
+            <button class="chip ${notifFilter === 'unread' ? 'active' : ''}" data-nf-flt="unread">خوانده‌نشده</button>
+          </div>
+          <button class="btn btn-outline-gold btn-xs" id="btn-notifs-read-all">همه خوانده شد ✓</button>
         </div>
 
         ${
-          list.length === 0
+          shown.length === 0
             ? `<div class="empty-state">
                  <div class="empty-state-icon">🔔</div>
-                 <h4 class="empty-state-title">اعلانی در این دسته وجود ندارد</h4>
-                 <p class="empty-state-desc">تمام اعلان‌های جدید بازی، تورنمنت‌ها و مالی اینجا نمایش داده می‌شوند.</p>
+                 <h4 class="empty-state-title">اعلان جدیدی وجود ندارد</h4>
+                 <p class="empty-state-desc">اخبار تورنمنت‌ها، جوایز و درخواست‌های دوستی در این بخش نمایش داده می‌شوند.</p>
                </div>`
-            : list
+            : shown
                 .map(
                   (n) => `
-                <div class="notif-card ${n.read ? '' : 'unread'}" data-notif-id="${n.id}">
-                  <div class="flex items-center justify-between mb-1">
-                    <span class="tag-pill ${n.read ? '' : 'gold'}">${NOTIF_CAT_LABELS[n.category] || 'سیستمی'}</span>
-                    <span class="fs-11 text-muted">${n.time}</span>
+                <div class="notif-card ${n.read ? '' : 'unread'}" data-read-notif="${n.id}">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="fw-800 fs-13 ${n.read ? '' : 'text-gold'}">${n.title || 'اعلان سیستم'}</span>
+                    <span class="fs-11 text-muted">${n.time || 'جدید'}</span>
                   </div>
-                  <div class="fw-800 fs-13 mt-1">${n.read ? '' : '● '}${n.title}</div>
-                  <p class="fs-12 text-secondary mt-1" style="margin-bottom:0">${n.body}</p>
+                  <p class="fs-12 text-secondary" style="margin:0;line-height:1.5">${n.body || n.text || ''}</p>
                 </div>`
                 )
                 .join('')
         }`;
 
-      window.HokmUI.openSubpage(
-        window.HokmI18n.t('notifications'),
-        html,
-        (bodyEl, layer) => {
-          const readAllBtn = layer.querySelector('#btn-notif-read-all');
-          if (readAllBtn) {
-            readAllBtn.onclick = () => {
-              window.HokmAudio.playSfx('click');
-              window.HokmState.markAllNotificationsRead();
-              renderNotifs();
-            };
-          }
+      window.HokmUI.openSubpage('اعلان‌ها', bodyHtml, (bodyEl) => {
+        bodyEl.querySelectorAll('[data-nf-flt]').forEach((b) => {
+          b.onclick = () => {
+            window.HokmAudio.playSfx('click');
+            notifFilter = b.getAttribute('data-nf-flt');
+            renderNotifs();
+          };
+        });
 
-          bodyEl.querySelectorAll('[data-nf-cat]').forEach((b) => {
-            b.onclick = () => {
-              notifFilter = b.getAttribute('data-nf-cat');
-              renderNotifs();
-            };
-          });
+        bodyEl.querySelector('#btn-notifs-read-all').onclick = () => {
+          window.HokmState.markAllNotificationsRead();
+          window.HokmAudio.playSfx('click');
+          window.HokmUI.showToast('همه اعلان‌ها خوانده شدند.', 'success');
+          renderNotifs();
+        };
 
-          bodyEl.querySelectorAll('[data-notif-id]').forEach((card) => {
-            card.onclick = () => {
-              window.HokmAudio.playSfx('click');
-              window.HokmState.markNotificationRead(card.getAttribute('data-notif-id'));
-              renderNotifs();
-            };
-          });
-        },
-        `<button class="btn btn-outline-gold btn-xs" id="btn-notif-read-all">خواندن همه</button>`
-      );
+        bodyEl.querySelectorAll('[data-read-notif]').forEach((card) => {
+          card.onclick = () => {
+            window.HokmState.markNotificationRead(card.getAttribute('data-read-notif'));
+            renderNotifs();
+          };
+        });
+      });
     }
 
     renderNotifs();
   }
 
   /* ==========================================================
-     5. MUSIC BOX SUBPAGE
+     HOKM RULES & GRANDMASTER GUIDE (NEW IN PART 9)
+  ========================================================== */
+  function openRulesGuide() {
+    const bodyHtml = `
+      <div class="card-gold mb-3">
+        <div class="fw-900 fs-15 text-gold mb-1">📖 راهنمای کامل حکم چهارنفره</div>
+        <p class="fs-12 text-secondary" style="margin:0;line-height:1.6">حکم محبوب‌ترین بازی ورق تیمی ایرانی است که در آن دو تیم دونفره (شما و یار روبه‌رو) مقابل دو حریف رقابت می‌کنند.</p>
+      </div>
+
+      <div class="rules-cards-stack">
+        <div class="card">
+          <div class="fw-800 fs-13 text-gold mb-1">۱. تعیین حاکم و انتخاب خال حکم</div>
+          <p class="fs-12 text-secondary" style="margin:0;line-height:1.6">در ابتدای بازی کارت‌ها یکی‌یکی رو می‌شوند و اولین نفری که <strong>آس (A)</strong> دریافت کند، <strong>حاکم</strong> می‌شود. سپس به حاکم ۵ کارت داده می‌شود تا قوی‌ترین خال خود را به عنوان <strong>حکم</strong> انتخاب کند و بعد بقیه کارت‌ها (تا ۱۳ کارت برای هر نفر) پخش می‌شوند.</p>
+        </div>
+
+        <div class="card">
+          <div class="fw-800 fs-13 text-gold mb-1">۲. ترتیب ارزش کارت‌ها و قانون زمینه</div>
+          <p class="fs-12 text-secondary" style="margin:0;line-height:1.6">ارزش کارت‌ها از بزرگ به کوچک: <strong>A &gt; K &gt; Q &gt; J &gt; 10 &gt; 9 ... &gt; 2</strong>. همه بازیکنان موظف‌اند هم‌خال با اولین کارت بازی‌شده (زمینه) بازی کنند. اگر آن خال را نداشته باشید می‌توانید با خال حکم <strong>بُرِش</strong> بزنید یا یک کارت بی‌ارزش رد کنید.</p>
+        </div>
+
+        <div class="card">
+          <div class="fw-800 fs-13 text-gold mb-1">۳. امتیازدهی، کُت و حاکم‌کُت</div>
+          <p class="fs-12 text-secondary" style="margin:0;line-height:1.6">اولین تیمی که در یک دور <strong>۷ تریک</strong> جمع کند برنده آن دست می‌شود:<br>• برد عادی: <strong>۱ امتیاز</strong><br>• <strong>کُت (۷ بر ۰):</strong> <strong>۲ امتیاز</strong><br>• <strong>حاکم‌کُت (۷ بر ۰ مقابل تیم حاکم):</strong> <strong>۳ امتیاز</strong></p>
+        </div>
+
+        <div class="card">
+          <div class="fw-800 fs-13 text-gold mb-1">۴. ترفندهای استادان حکم مستر</div>
+          <p class="fs-12 text-secondary" style="margin:0;line-height:1.6">• اگر دستِ حکم پُر دارید، ابتدای بازی با <strong>حکم‌کشی</strong> حکم‌های حریف را بسوزانید.<br>• هرگز روی برگ برنده یار خود بُرِش نزنید.<br>• در دست‌های ضعیف، یک خال کوتاه را زودتر خالی کنید تا آماده بُرِش شوید.</p>
+        </div>
+      </div>`;
+
+    window.HokmUI.openSubpage('قوانین و آموزش حکم', bodyHtml);
+  }
+
+  /* ==========================================================
+     MUSIC BOX (UPGRADED UI — AUDIO ENGINE UPGRADE IN PART 10)
   ========================================================== */
   function openMusicBox() {
     function renderMusic() {
       const st = window.HokmState.get();
+      const tracks = window.HokmCatalog.MUSIC_TRACKS || [];
+      const curId = st.music.trackId || 'default';
+      const vol = st.music.volume !== undefined ? st.music.volume : 60;
+      const playing = window.HokmAudio.isPlaying();
       const vipActive = window.HokmState.isVip();
-      const curTrack = st.music.trackId;
-      const musicOn = st.settings.music;
-      const defaultTrack = window.HokmCatalog.MUSIC_TRACKS[0];
-      const otherTracks = window.HokmCatalog.MUSIC_TRACKS.slice(1);
 
-      const html = `
-        <div class="card-gold mb-3">
-          <div class="flex items-center justify-between mb-2">
-            <span class="fw-800 fs-13">🔊 بلندی صدای موسیقی</span>
-            <span class="fw-800 text-gold" id="music-vol-pct">${window.HokmI18n.toDigits(st.music.volume)}٪</span>
-          </div>
-          <input type="range" min="0" max="100" value="${st.music.volume}" class="range-slider" id="music-vol-slider">
-          <p class="fs-11 text-muted mt-2" style="margin-bottom:0">
-            هنگام حضور در میز بازی، صدای موسیقی برای تمرکز بیشتر به‌صورت خودکار به ۳۰٪ کاهش می‌یابد.
-          </p>
-        </div>
-
-        ${
-          !vipActive
-            ? `
-          <div class="profile-vip-banner mb-3" id="music-vip-banner">
-            <div>
-              <div class="fw-800 fs-13 text-gold">👑 ویژه VIP • پخش آهنگ دلخواه شما</div>
-              <div class="fs-11 text-secondary mt-1">با عضویت VIP می‌توانید فایل صوتی دلخواه از حافظه گوشی پخش کنید.</div>
+      const bodyHtml = `
+        <div class="music-studio-hero mb-3">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <div class="music-vinyl-disc ${playing ? 'spinning' : ''}">${window.HokmArt.icon('music_vinyl')}</div>
+              <div>
+                <div class="fw-900 fs-15 text-gold">استودیوی موسیقی حکم مستر</div>
+                <div class="fs-11 text-secondary">${playing ? 'در حال پخش زنده ♪' : 'پخش متوقف است'}</div>
+              </div>
             </div>
-            <span class="btn btn-gold btn-xs">VIP</span>
-          </div>`
-            : ''
-        }
-
-        <div class="section-header">
-          <h3 class="section-title">🎧 موسیقی شما</h3>
-          <button class="btn btn-xs ${musicOn ? 'btn-emerald' : 'btn-ghost'}" id="btn-music-master-toggle">
-            ${musicOn ? 'روشن ♪' : 'خاموش 🔇'}
-          </button>
-        </div>
-
-        <div class="track-card ${curTrack === 'default' && musicOn ? 'playing' : ''}">
-          <div>
-            <div class="fw-800 fs-13">${defaultTrack.name}</div>
-            <div class="fs-11 text-emerald mt-1">همیشه در دسترس بدون نیاز به اینترنت • ${defaultTrack.duration}</div>
-          </div>
-          <div class="flex items-center gap-2">
-            ${curTrack === 'default' && musicOn ? `<div class="track-eq"><span></span><span></span><span></span></div>` : ''}
-            <button class="btn btn-xs ${curTrack === 'default' ? 'btn-emerald' : 'btn-gold'}" data-select-track="default">
-              ${curTrack === 'default' ? 'در حال پخش' : 'انتخاب'}
+            <button class="btn btn-sm ${playing ? 'btn-emerald' : 'btn-gold'}" id="btn-music-master-toggle">
+              ${playing ? 'توقف ⏸' : 'پخش ▶'}
             </button>
           </div>
+
+          <div class="flex items-center gap-3">
+            <span class="fs-11 fw-800 text-muted">بلندی صدا</span>
+            <input type="range" min="0" max="100" value="${vol}" id="inp-music-vol" style="flex:1;accent-color:var(--gold)">
+            <span class="fs-12 fw-900 text-gold" id="lbl-music-vol">${window.HokmI18n.toDigits(vol)}%</span>
+          </div>
+        </div>
+
+        <div class="card mb-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="fw-800 fs-13 text-gold">🎧 پخش آهنگ دلخواه از حافظه گوشی</div>
+              <div class="fs-11 text-muted mt-1">فایل MP3 دلخواه خود را حین بازی حکم گوش دهید (ویژه VIP)</div>
+            </div>
+            ${
+              vipActive
+                ? `<label class="btn btn-purple btn-xs" style="cursor:pointer">انتخاب فایل<input type="file" accept="audio/*" id="inp-custom-mp3" style="display:none"></label>`
+                : `<button class="btn btn-gold btn-xs" id="btn-music-go-vip">👑 VIP</button>`
+            }
+          </div>
         </div>
 
         <div class="section-header">
-          <h3 class="section-title">🎼 آهنگ‌ها</h3>
+          <h3 class="section-title"><span>قطعات اختصاصی حکم مستر</span></h3>
         </div>
 
-        <div class="track-card ${curTrack === 'custom' && musicOn ? 'playing' : ''}">
-          <div>
-            <div class="fw-800 fs-13">📁 آهنگ خودم ${st.music.customName ? '(' + st.music.customName + ')' : ''}</div>
-            <div class="fs-11 text-gold mt-1">انتخاب فایل MP3 / صوتی از حافظه گوشی (ویژه VIP)</div>
-          </div>
-          <div>
-            <input type="file" accept="audio/*" id="inp-custom-audio" class="hidden">
-            <button class="btn btn-xs ${vipActive ? 'btn-purple' : 'btn-outline-gold'}" id="btn-pick-custom-audio">
-              ${vipActive ? 'انتخاب فایل' : '👑 VIP'}
-            </button>
-          </div>
-        </div>
-
-        ${otherTracks
+        ${tracks
           .map((tr) => {
-            const isSel = curTrack === tr.id;
+            const isSel = curId === tr.id;
+            const locked = tr.vip && !vipActive;
             return `
-              <div class="track-card ${isSel && musicOn ? 'playing' : ''}">
-                <div>
-                  <div class="fw-800 fs-13">🎵 ${tr.name}</div>
-                  <div class="fs-11 text-muted mt-1">مدت ${tr.duration} • حجم ${tr.size} • اجرای داخلی آفلاین</div>
+              <div class="track-card ${isSel && playing ? 'playing' : ''}">
+                <div class="flex items-center gap-2" style="min-width:0;flex:1">
+                  ${
+                    isSel && playing
+                      ? `<div class="track-eq"><span></span><span></span><span></span></div>`
+                      : `<span class="fs-14">${locked ? '🔒' : '🎵'}</span>`
+                  }
+                  <div style="min-width:0">
+                    <div class="fw-800 fs-13" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${tr.name}</div>
+                    <div class="fs-11 text-muted">${tr.duration || '۰۳:۲۰'} • ${tr.vip ? 'ویژه VIP' : 'رایگان'}</div>
+                  </div>
                 </div>
-                <div class="flex items-center gap-2">
-                  ${isSel && musicOn ? `<div class="track-eq"><span></span><span></span><span></span></div>` : ''}
-                  <button class="btn btn-xs ${isSel ? 'btn-emerald' : 'btn-outline-gold'}" data-select-track="${tr.id}">
-                    ${isSel ? 'فعال ✓' : 'پخش'}
-                  </button>
-                </div>
+                <button class="btn btn-xs ${isSel ? 'btn-emerald' : locked ? 'btn-gold' : 'btn-outline-gold'}" data-sel-track="${tr.id}">
+                  ${locked ? '👑 VIP' : isSel ? 'انتخاب شده ✓' : 'پخش'}
+                </button>
               </div>`;
           })
           .join('')}`;
 
-      window.HokmUI.openSubpage(window.HokmI18n.t('musicBox'), html, (bodyEl) => {
-        const slider = bodyEl.querySelector('#music-vol-slider');
-        const pctEl = bodyEl.querySelector('#music-vol-pct');
-        slider.oninput = (e) => {
-          const val = Number(e.target.value);
-          pctEl.textContent = window.HokmI18n.toDigits(val) + '٪';
-          window.HokmState.setMusicVolume(val);
-          window.HokmAudio.applyVolume();
-        };
-
-        const vipBan = bodyEl.querySelector('#music-vip-banner');
-        if (vipBan) vipBan.onclick = () => window.HokmMarket.open('vip');
-
+      window.HokmUI.openSubpage('جعبه موسیقی', bodyHtml, (bodyEl) => {
         bodyEl.querySelector('#btn-music-master-toggle').onclick = () => {
           window.HokmAudio.toggleMusic();
           renderMusic();
         };
 
-        const fileInput = bodyEl.querySelector('#inp-custom-audio');
-        bodyEl.querySelector('#btn-pick-custom-audio').onclick = () => {
-          if (!window.HokmState.isVip()) {
-            window.HokmUI.showToast('پخش آهنگ از حافظه گوشی ویژه اعضای VIP است 👑', 'gold');
-            window.HokmMarket.open('vip');
-            return;
-          }
-          fileInput.click();
-        };
+        const volInp = bodyEl.querySelector('#inp-music-vol');
+        const volLbl = bodyEl.querySelector('#lbl-music-vol');
+        if (volInp) {
+          volInp.oninput = () => {
+            const v = Number(volInp.value);
+            if (volLbl) volLbl.textContent = window.HokmI18n.toDigits(v) + '%';
+            window.HokmState.setMusicVolume(v);
+            window.HokmAudio.applyVolume();
+          };
+        }
 
-        fileInput.onchange = (e) => {
-          const f = e.target.files && e.target.files[0];
-          if (!f) return;
-          window.HokmAudio.loadCustomFile(f);
-          window.HokmUI.showToast('آهنگ «' + f.name + '» در حال پخش است 🎵', 'success');
-          renderMusic();
-        };
+        const mp3Inp = bodyEl.querySelector('#inp-custom-mp3');
+        if (mp3Inp) {
+          mp3Inp.onchange = (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (file) {
+              window.HokmAudio.loadCustomFile(file);
+              window.HokmUI.showToast('پخش آهنگ شخصی شروع شد 🎧', 'gold');
+              renderMusic();
+            }
+          };
+        }
 
-        bodyEl.querySelectorAll('[data-select-track]').forEach((btn) => {
-          btn.onclick = () => {
-            const id = btn.getAttribute('data-select-track');
-            window.HokmAudio.selectTrack(id);
-            window.HokmUI.showToast('آهنگ انتخابی فعال شد 🎵', 'success');
+        const goVip = bodyEl.querySelector('#btn-music-go-vip');
+        if (goVip) goVip.onclick = () => window.HokmMarket.open('vip');
+
+        bodyEl.querySelectorAll('[data-sel-track]').forEach((b) => {
+          b.onclick = () => {
+            const tid = b.getAttribute('data-sel-track');
+            const tr = tracks.find((x) => x.id === tid);
+            if (tr && tr.vip && !vipActive) {
+              window.HokmMarket.open('vip');
+              return;
+            }
+            window.HokmAudio.selectTrack(tid);
+            window.HokmUI.showToast('قطعه «' + (tr ? tr.name : '') + '» در حال پخش است ♪', 'success');
             renderMusic();
           };
         });
@@ -880,35 +1024,42 @@ window.HokmMore = (function () {
   }
 
   /* ==========================================================
-     6. SETTINGS & SUB-SCREENS (NOTIF PREFS / BLOCKED USERS)
+     SETTINGS, NOTIF PREFS & BLOCKED USERS
   ========================================================== */
   function openNotifPrefsSubpage() {
     function renderNP() {
-      const prefs = window.HokmState.get().settings.notifPrefs;
-      const keys = Object.keys(NOTIF_CAT_LABELS);
-      const html = `
+      const prefs = (window.HokmState.get().settings && window.HokmState.get().settings.notifPrefs) || {};
+      const items = [
+        { key: 'tournaments', label: 'تورنمنت‌ها و جام‌ها', desc: 'اطلاع‌رسانی شروع جام‌های جدید' },
+        { key: 'friends', label: 'دوستان و دعوت‌ها', desc: 'درخواست دوستی و دعوت به میز خصوصی' },
+        { key: 'clans', label: 'اتحاد (کلن)', desc: 'پیام‌ها و رویدادهای اتحاد' },
+        { key: 'rewards', label: 'جوایز و ماموریت‌ها', desc: 'یادآوری پاداش روزانه و ساعتی' }
+      ];
+
+      const bodyHtml = `
         <div class="settings-group">
-          ${keys
+          ${items
             .map(
-              (k) => `
+              (it) => `
             <div class="settings-row">
               <div>
-                <div class="settings-label">${NOTIF_CAT_LABELS[k]}</div>
-                <div class="settings-desc">دریافت اعلان‌های دسته ${NOTIF_CAT_LABELS[k]}</div>
+                <div class="settings-label">${it.label}</div>
+                <div class="settings-desc">${it.desc}</div>
               </div>
-              <button class="toggle-switch ${prefs[k] ? 'on' : ''}" data-np-key="${k}" aria-label="${NOTIF_CAT_LABELS[k]}"></button>
+              <label class="switch">
+                <input type="checkbox" data-np-key="${it.key}" ${prefs[it.key] !== false ? 'checked' : ''}>
+                <span class="switch-slider"></span>
+              </label>
             </div>`
             )
             .join('')}
         </div>`;
 
-      window.HokmUI.openSubpage('مدیریت اعلان‌ها', html, (bodyEl) => {
-        bodyEl.querySelectorAll('[data-np-key]').forEach((t) => {
-          t.onclick = () => {
+      window.HokmUI.openSubpage('تنظیمات اعلان‌ها', bodyHtml, (bodyEl) => {
+        bodyEl.querySelectorAll('[data-np-key]').forEach((inp) => {
+          inp.onchange = () => {
+            window.HokmState.setNotifPref(inp.getAttribute('data-np-key'), inp.checked);
             window.HokmAudio.playSfx('click');
-            const k = t.getAttribute('data-np-key');
-            window.HokmState.setNotifPref(k, !window.HokmState.get().settings.notifPrefs[k]);
-            renderNP();
           };
         });
       });
@@ -918,33 +1069,33 @@ window.HokmMore = (function () {
 
   function openBlockedUsersSubpage() {
     function renderBlocked() {
-      const blockedIds = window.HokmState.get().friends.blocked || [];
-      const blockedBots = window.HokmWorld.BOTS.filter((b) => blockedIds.includes(b.id));
-      const html =
-        blockedBots.length === 0
+      const blocked = ((window.HokmState.get().friends && window.HokmState.get().friends.blocked) || []).map(resolveBot).filter(Boolean);
+      const bodyHtml =
+        blocked.length === 0
           ? `<div class="empty-state">
-               <div class="empty-state-icon">🚫</div>
+               <div class="empty-state-icon">✅</div>
                <h4 class="empty-state-title">کاربر مسدودی وجود ندارد</h4>
-               <p class="empty-state-desc">کاربرانی که مسدود کنید دیگر نمی‌توانند به شما پیام یا دعوت بدهند.</p>
+               <p class="empty-state-desc">لیست سیاه شما خالی است.</p>
              </div>`
-          : blockedBots
+          : blocked
               .map(
                 (b) => `
               <div class="friend-card">
                 <div class="flex items-center gap-2">
-                  ${window.HokmArt.renderAvatar(b.avatar, b.frame, 'avatar-sm')}
+                  ${window.HokmArt.renderAvatar(b.avatar, b.frame, 'avatar-sm', { level: b.level })}
                   <span class="fw-800 fs-13">${b.name}</span>
                 </div>
-                <button class="btn btn-outline-gold btn-xs" data-unblock="${b.id}">رفع مسدودیت</button>
+                <button class="btn btn-outline-gold btn-xs" data-unblk="${b.id}">رفع مسدودی</button>
               </div>`
               )
               .join('');
 
-      window.HokmUI.openSubpage('کاربران مسدود شده', html, (bodyEl) => {
-        bodyEl.querySelectorAll('[data-unblock]').forEach((btn) => {
-          btn.onclick = () => {
-            window.HokmState.unblockUser(btn.getAttribute('data-unblock'));
-            window.HokmUI.showToast('کاربر از لیست مسدود خارج شد.', 'success');
+      window.HokmUI.openSubpage('کاربران مسدودشده', bodyHtml, (bodyEl) => {
+        bodyEl.querySelectorAll('[data-unblk]').forEach((b) => {
+          b.onclick = () => {
+            window.HokmState.unblockUser(b.getAttribute('data-unblk'));
+            window.HokmAudio.playSfx('click');
+            window.HokmUI.showToast('رفع مسدودی انجام شد.', 'success');
             renderBlocked();
           };
         });
@@ -956,224 +1107,142 @@ window.HokmMore = (function () {
   function openSettings() {
     function renderSet() {
       const st = window.HokmState.get();
-      const s = st.settings;
+      const set = st.settings || {};
+      const priv = set.privacy || {};
 
-      const html = `
+      const bodyHtml = `
         <div class="section-header" style="margin-top:0">
-          <h3 class="section-title">📱 دستگاه</h3>
+          <h3 class="section-title"><span>صدا و تجربه بازی</span></h3>
         </div>
         <div class="settings-group">
           <div class="settings-row">
             <div>
-              <div class="settings-label">لرزش (بازخورد لمسی)</div>
-              <div class="settings-desc">لرزش ظریف هنگام زدن کارت و برد</div>
+              <div class="settings-label">افکت‌های صوتی (کارت و برد)</div>
+              <div class="settings-desc">پخش صدای پخش کارت، حکم و سکه</div>
             </div>
-            <button class="toggle-switch ${s.vibration ? 'on' : ''}" id="set-vib"></button>
-          </div>
-          <div class="settings-row">
-            <div>
-              <div class="settings-label">افکت‌های صوتی</div>
-              <div class="settings-desc">صدای پخش کارت، حکم و سکه‌ها</div>
-            </div>
-            <button class="toggle-switch ${s.sfx ? 'on' : ''}" id="set-sfx"></button>
+            <label class="switch">
+              <input type="checkbox" data-set-key="sfx" ${set.sfx !== false ? 'checked' : ''}>
+              <span class="switch-slider"></span>
+            </label>
           </div>
           <div class="settings-row">
             <div>
               <div class="settings-label">موسیقی پس‌زمینه</div>
-              <div class="settings-desc">پخش ملودی انتخاب‌شده در جعبه موسیقی</div>
+              <div class="settings-desc">پخش قطعات آرام ایرانی</div>
             </div>
-            <button class="toggle-switch ${s.music ? 'on' : ''}" id="set-music"></button>
+            <label class="switch">
+              <input type="checkbox" data-set-key="music" ${set.music ? 'checked' : ''}>
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">لرزش لمسی (ویبره)</div>
+              <div class="settings-desc">لرزش ملایم هنگام نوبت و بُرِش</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-set-key="vibration" ${set.vibration !== false ? 'checked' : ''}>
+              <span class="switch-slider"></span>
+            </label>
           </div>
         </div>
 
         <div class="section-header">
-          <h3 class="section-title">🔔 اعلان‌ها</h3>
+          <h3 class="section-title"><span>حریم خصوصی و اعلان‌ها</span></h3>
         </div>
         <div class="settings-group">
           <div class="settings-row">
             <div>
-              <div class="settings-label">اعلان‌های بازی</div>
-              <div class="settings-desc">روشن یا خاموش کردن کل اعلان‌ها</div>
+              <div class="settings-label">نمایش وضعیت آنلاین</div>
+              <div class="settings-desc">نمایش نقطه سبز آنلاین برای دوستان</div>
             </div>
-            <button class="toggle-switch ${s.notificationsEnabled ? 'on' : ''}" id="set-notifs"></button>
+            <label class="switch">
+              <input type="checkbox" data-priv-key="showOnline" ${priv.showOnline !== false ? 'checked' : ''}>
+              <span class="switch-slider"></span>
+            </label>
           </div>
-          <button class="settings-row" style="width:100%;text-align:start" id="set-manage-notifs">
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">پذیرش درخواست دوستی</div>
+              <div class="settings-desc">اجازه ارسال درخواست از هم‌میزی‌ها</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-priv-key="allowFriendReq" ${priv.allowFriendReq !== false ? 'checked' : ''}>
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <div class="settings-row" id="row-set-notif-prefs" style="cursor:pointer">
             <div>
               <div class="settings-label">مدیریت اعلان‌ها</div>
-              <div class="settings-desc">کنترل دقیق تک‌تک دسته‌های اعلان</div>
+              <div class="settings-desc">انتخاب دسته‌های اعلان فعال</div>
             </div>
-            <span class="text-gold">❮</span>
-          </button>
-        </div>
-
-        <div class="section-header">
-          <h3 class="section-title">🔒 حریم خصوصی</h3>
-        </div>
-        <div class="settings-group">
-          <div class="settings-row">
-            <div>
-              <div class="settings-label">چه کسانی پیام بدهند؟</div>
-            </div>
-            <select class="select" id="set-who-msg" style="width:auto;padding:6px 10px;font-size:12px">
-              <option value="all" ${s.privacy.whoCanMessage === 'all' ? 'selected' : ''}>همه</option>
-              <option value="friends" ${s.privacy.whoCanMessage === 'friends' ? 'selected' : ''}>فقط دوستان</option>
-              <option value="none" ${s.privacy.whoCanMessage === 'none' ? 'selected' : ''}>هیچ‌کس</option>
-            </select>
+            <span class="text-gold fw-800">❮</span>
           </div>
-          <div class="settings-row">
+          <div class="settings-row" id="row-set-blocked" style="cursor:pointer">
             <div>
-              <div class="settings-label">نمایش آنلاین بودن من</div>
-              <div class="settings-desc">نقطه سبز آنلاین روی آواتار شما</div>
+              <div class="settings-label">کاربران مسدودشده</div>
+              <div class="settings-desc">${window.HokmI18n.toDigits(((st.friends && st.friends.blocked) || []).length)} کاربر</div>
             </div>
-            <button class="toggle-switch ${s.privacy.showOnline ? 'on' : ''}" id="set-online"></button>
-          </div>
-          <div class="settings-row">
-            <div>
-              <div class="settings-label">چه کسی به بازی دعوت کند؟</div>
-            </div>
-            <select class="select" id="set-who-inv" style="width:auto;padding:6px 10px;font-size:12px">
-              <option value="all" ${s.privacy.whoCanInvite === 'all' ? 'selected' : ''}>همه</option>
-              <option value="friends" ${s.privacy.whoCanInvite === 'friends' ? 'selected' : ''}>فقط دوستان</option>
-              <option value="none" ${s.privacy.whoCanInvite === 'none' ? 'selected' : ''}>هیچ‌کس</option>
-            </select>
-          </div>
-          <button class="settings-row" style="width:100%;text-align:start" id="set-blocked">
-            <div>
-              <div class="settings-label">کاربران مسدود شده</div>
-              <div class="settings-desc">${window.HokmI18n.toDigits(st.friends.blocked.length)} کاربر</div>
-            </div>
-            <span class="text-gold">❮</span>
-          </button>
-        </div>
-
-        <div class="section-header">
-          <h3 class="section-title">🌐 زبان (Language)</h3>
-        </div>
-        <div class="settings-group">
-          <div class="settings-row">
-            <div class="tabs-bar" style="margin:0;width:100%">
-              <button class="tab-btn ${s.lang === 'fa' ? 'active' : ''}" data-set-lang="fa">FA فارسی (Persian)</button>
-              <button class="tab-btn ${s.lang === 'en' ? 'active' : ''}" data-set-lang="en">EN English</button>
-            </div>
+            <span class="text-gold fw-800">❮</span>
           </div>
         </div>
 
         <div class="section-header">
-          <h3 class="section-title">👤 حساب کاربری</h3>
+          <h3 class="section-title"><span>حساب کاربری</span></h3>
         </div>
         <div class="settings-group">
-          <button class="settings-row" style="width:100%;text-align:start" id="set-edit-prof">
+          <div class="settings-row" id="row-set-reset" style="cursor:pointer">
             <div>
-              <div class="settings-label">ویرایش پروفایل و نام نمایشی</div>
-              <div class="settings-desc">${st.user.name}</div>
+              <div class="settings-label text-danger">بازنشانی حساب کاربری</div>
+              <div class="settings-desc">پاک کردن پیشرفت فعلی و شروع مجدد از سطح ۱</div>
             </div>
-            <span class="text-gold">✏️</span>
-          </button>
-          <button class="settings-row" style="width:100%;text-align:start" id="set-logout">
-            <div>
-              <div class="settings-label">خروج از حساب</div>
-              <div class="settings-desc">بازنشانی نشست فعلی روی دستگاه</div>
-            </div>
-            <span>🚪</span>
-          </button>
-          <button class="settings-row" style="width:100%;text-align:start" id="set-delete">
-            <div>
-              <div class="settings-label text-danger">حذف حساب کاربری</div>
-              <div class="settings-desc">امکان بازیابی حساب تا ۳۰ روز پس از درخواست وجود دارد</div>
-            </div>
-            <span class="text-danger">🗑️</span>
-          </button>
+            <span class="tag-pill red">بازنشانی</span>
+          </div>
         </div>
 
-        <div class="version-footer">
-          حکم مستر • نسخه ۱.۰.۰ (Build 1007 PWA)
-        </div>`;
+        <div class="version-footer">حکم مستر • نسخه لوکس ۲.۰</div>`;
 
-      window.HokmUI.openSubpage(window.HokmI18n.t('settings'), html, (bodyEl) => {
-        bodyEl.querySelector('#set-vib').onclick = () => {
-          const next = !window.HokmState.get().settings.vibration;
-          window.HokmState.setSetting('vibration', next);
-          if (next) window.HokmAudio.vibrate(25);
-          renderSet();
-        };
-
-        bodyEl.querySelector('#set-sfx').onclick = () => {
-          const next = !window.HokmState.get().settings.sfx;
-          window.HokmState.setSetting('sfx', next);
-          window.HokmAudio.applyVolume();
-          if (next) window.HokmAudio.playSfx('click');
-          renderSet();
-        };
-
-        bodyEl.querySelector('#set-music').onclick = () => {
-          window.HokmAudio.toggleMusic();
-          renderSet();
-        };
-
-        bodyEl.querySelector('#set-notifs').onclick = () => {
-          const next = !window.HokmState.get().settings.notificationsEnabled;
-          window.HokmState.setSetting('notificationsEnabled', next);
-          renderSet();
-        };
-
-        bodyEl.querySelector('#set-manage-notifs').onclick = () => openNotifPrefsSubpage();
-
-        bodyEl.querySelector('#set-who-msg').onchange = (e) => {
-          window.HokmState.setPrivacy('whoCanMessage', e.target.value);
-          window.HokmUI.showToast('تنظیمات پیام ذخیره شد.', 'success');
-        };
-
-        bodyEl.querySelector('#set-online').onclick = () => {
-          const next = !window.HokmState.get().settings.privacy.showOnline;
-          window.HokmState.setPrivacy('showOnline', next);
-          renderSet();
-        };
-
-        bodyEl.querySelector('#set-who-inv').onchange = (e) => {
-          window.HokmState.setPrivacy('whoCanInvite', e.target.value);
-          window.HokmUI.showToast('تنظیمات دعوت ذخیره شد.', 'success');
-        };
-
-        bodyEl.querySelector('#set-blocked').onclick = () => openBlockedUsersSubpage();
-
-        bodyEl.querySelectorAll('[data-set-lang]').forEach((b) => {
-          b.onclick = () => {
+      window.HokmUI.openSubpage('تنظیمات', bodyHtml, (bodyEl) => {
+        bodyEl.querySelectorAll('[data-set-key]').forEach((inp) => {
+          inp.onchange = () => {
+            const k = inp.getAttribute('data-set-key');
+            window.HokmState.setSetting(k, inp.checked);
+            if (k === 'music') {
+              if (inp.checked) window.HokmAudio.startMusic();
+              else window.HokmAudio.stopMusic();
+            }
+            if (k === 'vibration' && inp.checked) window.HokmAudio.vibrate(25);
             window.HokmAudio.playSfx('click');
-            const lang = b.getAttribute('data-set-lang');
-            window.HokmState.setSetting('lang', lang);
-            window.HokmApp.refreshAll();
-            renderSet();
           };
         });
 
-        bodyEl.querySelector('#set-edit-prof').onclick = () => window.HokmUI.openEditNameModal();
+        bodyEl.querySelectorAll('[data-priv-key]').forEach((inp) => {
+          inp.onchange = () => {
+            window.HokmState.setPrivacy(inp.getAttribute('data-priv-key'), inp.checked);
+            window.HokmAudio.playSfx('click');
+          };
+        });
 
-        bodyEl.querySelector('#set-logout').onclick = () => {
-          window.HokmUI.openConfirmModal({
-            title: 'خروج از حساب',
-            message: 'با خروج از حساب میهمان، اطلاعات محلی شما بازنشانی می‌شود. آیا ادامه می‌دهید؟',
-            confirmText: 'بله، خروج',
-            danger: true,
-            onConfirm: () => {
-              window.HokmState.resetAccount();
-              window.HokmUI.closeSubpage();
-              window.HokmUI.showToast('نشست جدید ساخته شد.', 'info');
-              window.HokmApp.refreshAll();
-            }
-          });
+        bodyEl.querySelector('#row-set-notif-prefs').onclick = () => {
+          window.HokmAudio.playSfx('click');
+          openNotifPrefsSubpage();
         };
 
-        bodyEl.querySelector('#set-delete').onclick = () => {
+        bodyEl.querySelector('#row-set-blocked').onclick = () => {
+          window.HokmAudio.playSfx('click');
+          openBlockedUsersSubpage();
+        };
+
+        bodyEl.querySelector('#row-set-reset').onclick = () => {
           window.HokmUI.openConfirmModal({
-            title: 'حذف حساب کاربری',
-            message: 'حساب شما در صف حذف قرار می‌گیرد و تا ۳۰ روز قابل بازیابی خواهد بود. آیا از حذف حساب محلی مطمئن هستید؟',
-            confirmText: 'تایید حذف حساب',
+            title: 'بازنشانی کامل حساب',
+            message: 'همه سکه‌ها، سطح و آیتم‌های ذخیره‌شده روی این دستگاه به حالت اولیه بازمی‌گردد. مطمئن هستید؟',
+            confirmText: 'بله، بازنشانی شود',
             danger: true,
             onConfirm: () => {
               window.HokmState.resetAccount();
+              window.HokmUI.showToast('حساب کاربری بازنشانی شد.', 'info');
               window.HokmUI.closeSubpage();
-              window.HokmUI.showToast('حساب حذف و ریست شد (قابل بازیابی تا ۳۰ روز در نسخه آنلاین).', 'error');
-              window.HokmApp.refreshAll();
             }
           });
         };
@@ -1190,6 +1259,7 @@ window.HokmMore = (function () {
     openMessages,
     openNotifications,
     openMusicBox,
-    openSettings
+    openSettings,
+    openRulesGuide
   };
 })();
