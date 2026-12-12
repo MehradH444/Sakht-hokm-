@@ -283,7 +283,7 @@ window.HokmSocial = (function () {
           </div>
 
           <button class="btn btn-gold btn-lg btn-block qp-find-btn mt-3" id="btn-brk-play-stage">
-            ${window.HokmArt.icon('bolt_gold')}
+            ${window.HokmArt.icon('bolt_dark')}
             <span>شروع مسابقه ${STAGE_LABELS[bracket.stage]}</span>
           </button>
         </div>`;
@@ -434,7 +434,7 @@ window.HokmSocial = (function () {
                 <div class="fs-11 text-secondary">بازی اساتید برتر و میزهای تورنمنت را لحظه‌به‌لحظه تماشا کنید</div>
               </div>
             </div>
-            <span class="tag-pill green"><span class="live-dot-mini"></span> ${window.HokmI18n.toDigits(tables.length)} میز</span>
+            <span class="tag-pill green" style="white-space:nowrap;flex-shrink:0"><span class="live-dot-mini"></span> ${window.HokmI18n.toDigits(tables.length)} میز</span>
           </div>
         </div>
 

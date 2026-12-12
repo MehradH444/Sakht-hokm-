@@ -3351,3 +3351,140 @@
   font-size: 13px;
   font-weight: 900;
 }
+
+
+/* === PART 9 AAA: SOCIAL HUB, CLANS & STUDIO === */
+.more-hub-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 90% 15%, rgba(240, 185, 60, 0.22) 0%, transparent 52%),
+    linear-gradient(145deg, rgba(22, 46, 73, 0.96) 0%, rgba(9, 21, 36, 0.99) 100%);
+  border: 1px solid rgba(255, 217, 120, 0.44);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 201, 0.2), 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+
+.aaa-more-tile {
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 18px rgba(0, 0, 0, 0.34);
+}
+
+.aaa-more-tile.tone-gold { border-color: rgba(240, 185, 60, 0.36); }
+.aaa-more-tile.tone-emerald { border-color: rgba(34, 227, 179, 0.34); }
+.aaa-more-tile.tone-blue { border-color: rgba(56, 189, 248, 0.34); }
+.aaa-more-tile.tone-purple { border-color: rgba(192, 132, 252, 0.36); }
+.aaa-more-tile.tone-rose { border-color: rgba(251, 113, 133, 0.36); }
+
+.more-menu-icon.tone-emerald { background: rgba(34, 227, 179, 0.14); border-color: rgba(34, 227, 179, 0.4); }
+.more-menu-icon.tone-blue { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.4); }
+.more-menu-icon.tone-purple { background: rgba(168, 85, 247, 0.16); border-color: rgba(192, 132, 252, 0.42); }
+.more-menu-icon.tone-rose { background: rgba(244, 63, 94, 0.16); border-color: rgba(251, 113, 133, 0.42); }
+.more-menu-icon.tone-slate { background: rgba(148, 163, 184, 0.14); border-color: rgba(148, 163, 184, 0.35); }
+
+.more-tile-badge {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.more-tile-badge.count {
+  min-width: 21px;
+  height: 21px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(145deg, #fb4f6e, #be123c);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 10px rgba(244, 63, 94, 0.55);
+}
+
+.more-tile-badge.pill {
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(34, 227, 179, 0.18);
+  border: 1px solid rgba(34, 227, 179, 0.42);
+  color: #a7f3d0;
+}
+
+/* Clan HQ & Emblem Picker */
+.clan-hq-card {
+  padding: 15px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 85% 10%, rgba(240, 185, 60, 0.24) 0%, transparent 55%),
+    linear-gradient(155deg, rgba(28, 48, 76, 0.96) 0%, rgba(10, 21, 37, 0.99) 100%);
+  border: 1.5px solid rgba(255, 217, 120, 0.55);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.clan-emblem.lg {
+  width: 56px;
+  height: 56px;
+  font-size: 28px;
+}
+
+.clan-emblem-picker {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.emblem-pick-btn {
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(8, 20, 34, 0.8);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.14s ease, border-color 0.16s ease;
+}
+
+.emblem-pick-btn.active {
+  border-color: var(--gold-light);
+  background: rgba(240, 185, 60, 0.22);
+  box-shadow: 0 0 14px rgba(240, 185, 60, 0.35);
+}
+
+/* Rules Guide & Music Studio */
+.rules-cards-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.music-studio-hero {
+  padding: 15px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 88% 15%, rgba(168, 85, 247, 0.28) 0%, transparent 52%),
+    linear-gradient(155deg, rgba(34, 24, 68, 0.96) 0%, rgba(10, 21, 38, 0.99) 100%);
+  border: 1.5px solid rgba(192, 132, 252, 0.48);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.music-vinyl-disc {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(8, 16, 30, 0.8);
+  border: 1px solid rgba(192, 132, 252, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.music-vinyl-disc.spinning {
+  animation: spinSlow 4s linear infinite;
+}
