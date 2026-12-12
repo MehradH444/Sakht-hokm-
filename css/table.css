@@ -1,5 +1,5 @@
 /* ==========================================================
-   GAMEPLAY TABLE ROOT & MARKET THEMES — AAA EDITION (PART 5)
+   GAMEPLAY TABLE ROOT & MARKET THEMES — AAA EDITION (PART 6)
 ========================================================== */
 .game-table-screen {
   position: relative;
@@ -1075,7 +1075,6 @@
   color: #131c2e;
 }
 
-/* Subtle Engraved Inner Border */
 .card-inner-frame {
   position: absolute;
   inset: 3px;
@@ -1085,7 +1084,6 @@
   z-index: 1;
 }
 
-/* Instant Trump Recognition (Visible even in tight 13-card fan!) */
 .playing-card.is-trump {
   border: 1.8px solid #f0b93c;
   box-shadow:
@@ -1155,7 +1153,6 @@
   z-index: 2;
 }
 
-/* Number Card Medallion */
 .card-pip-medallion {
   width: 38px;
   height: 38px;
@@ -1172,7 +1169,6 @@
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.14));
 }
 
-/* Royal Court (K / Q / J) & Ace Vector Artwork */
 .court-art-svg {
   width: 76%;
   height: 78%;
@@ -1180,7 +1176,7 @@
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.15));
 }
 
-/* Theme 2: Yalda Stamps (تمبرهای یلدا) */
+/* Theme 2: Yalda Stamps */
 .playing-card.face-yalda_stamps {
   background: linear-gradient(160deg, #fff9f2 0%, #f6e3cf 100%);
   border: 2px dashed #b91c1c;
@@ -1195,7 +1191,7 @@
   color: #9f1239;
 }
 
-/* Theme 3: Yalda Royal Dark (ورق یلدا) */
+/* Theme 3: Yalda Royal Dark */
 .playing-card.face-yalda_cards {
   background:
     radial-gradient(circle at 50% 35%, #461229 0%, #240917 58%, #13050d 100%);
@@ -1214,7 +1210,7 @@
   color: #fb7185;
 }
 
-/* Theme 4: Shahnameh Lithograph Parchment (شاهنامه) */
+/* Theme 4: Shahnameh Lithograph Parchment */
 .playing-card.face-shahnameh {
   background:
     radial-gradient(circle at 50% 45%, #fbf1dc 0%, #ebd6b0 70%, #d8bd8c 100%);
@@ -1233,7 +1229,7 @@
   color: #9b1c1c;
 }
 
-/* Theme 5: Iranshahr Engraved Azure (ایرانشهر) */
+/* Theme 5: Iranshahr Engraved Azure */
 .playing-card.face-iranshahr {
   background:
     radial-gradient(circle at 50% 35%, #163b5e 0%, #0b2036 62%, #051120 100%);
@@ -1493,62 +1489,308 @@
   gap: 6px;
 }
 
-/* Hand / Match Result Overlay */
+/* ==========================================================
+   PART 6B: AAA INTERACTIVE POST-MATCH CEREMONY OVERLAY
+========================================================== */
 .table-result-overlay {
   position: absolute;
   inset: 0;
   z-index: 60;
-  background: rgba(3, 10, 18, 0.84);
-  backdrop-filter: blur(7px);
+  background: rgba(3, 10, 18, 0.86);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: 14px;
   animation: fadeIn 0.24s ease;
 }
 
 .result-card {
   width: 100%;
-  max-width: 360px;
-  padding: 20px 16px;
+  max-width: 378px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 18px 15px 16px;
   border-radius: 24px;
-  background: linear-gradient(175deg, #163352 0%, #091829 100%);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(240, 185, 60, 0.22) 0%, transparent 48%),
+    linear-gradient(175deg, #163352 0%, #081524 100%);
   border: 1.5px solid var(--gold);
-  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 201, 0.3),
+    0 24px 60px rgba(0, 0, 0, 0.8);
   text-align: center;
+  touch-action: pan-y;
 }
 
-.result-trophy {
-  font-size: 48px;
+.result-card.is-defeat {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(244, 63, 94, 0.2) 0%, transparent 48%),
+    linear-gradient(175deg, #1b2842 0%, #091321 100%);
+  border-color: rgba(251, 113, 133, 0.58);
+}
+
+.result-crest-glow {
+  width: 66px;
+  height: 66px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240, 185, 60, 0.26) 0%, rgba(10, 25, 42, 0.8) 72%);
+  border: 1.5px solid rgba(255, 221, 128, 0.65);
+  box-shadow: 0 0 28px rgba(240, 185, 60, 0.36);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.result-card.is-defeat .result-crest-glow {
+  background: radial-gradient(circle, rgba(244, 63, 94, 0.24) 0%, rgba(10, 20, 34, 0.85) 72%);
+  border-color: rgba(251, 113, 133, 0.55);
+  box-shadow: 0 0 24px rgba(244, 63, 94, 0.26);
+}
+
+.result-crest-glow svg {
+  width: 40px;
+  height: 40px;
+}
+
+.result-defeat-spade {
+  font-size: 34px;
+  color: #fda4af;
   line-height: 1;
-  margin-bottom: 8px;
 }
 
 .result-title {
   margin: 0;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 900;
   color: var(--gold-pale);
 }
 
-.result-sub {
-  margin: 4px 0 14px;
-  font-size: 12.5px;
-  color: var(--text-secondary);
+.result-card.is-defeat .result-title {
+  color: #ffe4e6;
+}
+
+.result-score-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 8px 0 10px;
+  padding: 5px 13px;
+  border-radius: var(--radius-pill);
+  background: rgba(4, 12, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.rsp-us { color: #4ade80; }
+.rsp-them { color: #fb7185; }
+.rsp-sep { color: var(--text-muted); }
+.rsp-meta { font-size: 10.5px; color: var(--text-secondary); font-weight: 700; }
+
+.result-mini-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 11px;
 }
 
 .result-rewards-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 9px;
-  margin-bottom: 14px;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.result-rewards-grid.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .result-reward-box {
-  padding: 10px;
+  position: relative;
+  padding: 9px 6px;
   border-radius: 13px;
-  background: rgba(5, 14, 24, 0.7);
+  background: rgba(5, 14, 24, 0.74);
   border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.result-reward-box.coins-box { border-color: rgba(240, 185, 60, 0.36); }
+.result-reward-box.xp-box { border-color: rgba(34, 227, 179, 0.34); }
+.result-reward-box.skill-box.up { border-color: rgba(34, 197, 94, 0.4); }
+.result-reward-box.skill-box.down { border-color: rgba(239, 71, 111, 0.4); }
+
+.rrb-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.rrb-val {
+  font-size: 16px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.rrb-boost {
+  position: absolute;
+  top: -6px;
+  left: 6px;
+  padding: 1px 5px;
+  border-radius: var(--radius-pill);
+  background: #16a34a;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 900;
+}
+
+.rrb-boost.purple {
+  background: #9333ea;
+}
+
+/* Interactive Post-Match Players List */
+.result-social-section {
+  text-align: start;
+  padding: 10px;
+  border-radius: 16px;
+  background: rgba(4, 12, 22, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  margin-bottom: 10px;
+}
+
+.result-social-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--gold-light);
+  margin-bottom: 8px;
+}
+
+.result-players-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.result-player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  padding: 7px 8px;
+  border-radius: 12px;
+  background: rgba(16, 36, 58, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.result-player-row.partner {
+  border-color: rgba(34, 227, 179, 0.32);
+  background: linear-gradient(135deg, rgba(15, 111, 89, 0.24) 0%, rgba(16, 36, 58, 0.92) 100%);
+}
+
+.result-player-lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.result-player-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.result-player-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.result-role-pill {
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.result-role-pill.partner { color: #6ee7b7; }
+.result-role-pill.enemy { color: var(--gold-light); }
+
+.result-player-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.result-react-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.result-react-btn:active {
+  transform: scale(0.88);
+}
+
+.result-react-btn.like.active {
+  background: rgba(34, 197, 94, 0.28);
+  border-color: #4ade80;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.35);
+}
+
+.result-react-btn.dislike.active {
+  background: rgba(239, 71, 111, 0.28);
+  border-color: #fb7185;
+  box-shadow: 0 0 10px rgba(239, 71, 111, 0.35);
+}
+
+.result-friend-btn {
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: rgba(240, 185, 60, 0.16);
+  border: 1px solid rgba(240, 185, 60, 0.45);
+  color: var(--gold-pale);
+  font-size: 10.5px;
+  font-weight: 800;
+  transition: transform 0.14s ease;
+}
+
+.result-friend-btn:active {
+  transform: scale(0.92);
+}
+
+.result-friend-btn.is-friend {
+  background: rgba(34, 197, 94, 0.18);
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #86efac;
+  opacity: 0.9;
+}
+
+.result-rematch-btn {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 248, 220, 0.78);
 }
 
 /* Table Animations */
