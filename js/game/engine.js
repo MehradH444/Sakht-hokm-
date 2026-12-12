@@ -17,14 +17,29 @@ window.HokmEngine = (function () {
   ];
 
   const SUIT_SORT_ORDER = { spades: 0, hearts: 1, clubs: 2, diamonds: 3 };
+  const TURN_DURATION_SEC = 15;
+  const TRUMP_DURATION_SEC = 15;
 
   let sessionToken = 0;
   let timers = [];
+  let turnInterval = null;
   let onUpdateCb = null;
   let onEventCb = null;
   let match = null;
 
+  function clearTurnTimer() {
+    if (turnInterval) {
+      clearInterval(turnInterval);
+      turnInterval = null;
+    }
+    if (match) {
+      match.turnTimeLeft = 0;
+      match.turnTimeMax = TURN_DURATION_SEC;
+    }
+  }
+
   function clearAllTimers() {
+    clearTurnTimer();
     timers.forEach((t) => clearTimeout(t));
     timers = [];
   }
@@ -37,6 +52,32 @@ window.HokmEngine = (function () {
     }, ms);
     timers.push(id);
     return id;
+  }
+
+  function startHumanTimer(durationSec, onTimeout) {
+    clearTurnTimer();
+    if (!match || match.isSpectate) return;
+    const myToken = sessionToken;
+    match.turnTimeMax = durationSec;
+    match.turnTimeLeft = durationSec;
+    emitEvent('timer_tick', { left: match.turnTimeLeft, max: match.turnTimeMax });
+
+    turnInterval = setInterval(() => {
+      if (myToken !== sessionToken || !match) {
+        clearTurnTimer();
+        return;
+      }
+      match.turnTimeLeft = Math.max(0, match.turnTimeLeft - 1);
+      if (match.turnTimeLeft > 0 && match.turnTimeLeft <= 5 && window.HokmAudio) {
+        window.HokmAudio.playSfx('click');
+      }
+      emitEvent('timer_tick', { left: match.turnTimeLeft, max: match.turnTimeMax });
+
+      if (match.turnTimeLeft <= 0) {
+        clearTurnTimer();
+        if (typeof onTimeout === 'function') onTimeout();
+      }
+    }, 1000);
   }
 
   function createShuffledDeck() {
@@ -111,9 +152,12 @@ window.HokmEngine = (function () {
       deck: [],
       hakemSeat: 0,
       turnSeat: 0,
+      turnTimeLeft: 0,
+      turnTimeMax: TURN_DURATION_SEC,
       trumpSuit: null,
       phase: 'finding_hakem',
       statusText: window.HokmI18n.t('findingHakem'),
+      banner: null,
       trick: [],
       sweepDir: null,
       playedCards: [],
@@ -191,11 +235,13 @@ window.HokmEngine = (function () {
   }
 
   function beginNewHand() {
+    clearTurnTimer();
     match.deck = createShuffledDeck();
     match.hands = [[], [], [], []];
     match.trumpSuit = null;
     match.trick = [];
     match.sweepDir = null;
+    match.banner = null;
     match.playedCards = [];
     match.tricksUs = 0;
     match.tricksThem = 0;
@@ -205,7 +251,6 @@ window.HokmEngine = (function () {
     match.statusText = window.HokmI18n.t('dealing');
     emitUpdate();
 
-    // Stage 1: Deal 5 cards to each player starting from Hakem
     let dealRound = 0;
     function dealFirstFive() {
       for (let offset = 0; offset < 4; offset++) {
@@ -219,13 +264,13 @@ window.HokmEngine = (function () {
 
       dealRound += 1;
       if (dealRound < 5) {
-        schedule(dealFirstFive, 140);
+        schedule(dealFirstFive, 135);
       } else {
         enterChooseTrumpPhase();
       }
     }
 
-    schedule(dealFirstFive, 280);
+    schedule(dealFirstFive, 260);
   }
 
   function enterChooseTrumpPhase() {
@@ -236,6 +281,12 @@ window.HokmEngine = (function () {
     if (hakemIsHuman) {
       match.statusText = 'شما حاکم هستید • خال حکم را انتخاب کنید';
       emitUpdate();
+      startHumanTimer(TRUMP_DURATION_SEC, () => {
+        if (!match || match.phase !== 'choosing_trump') return;
+        const autoSuit = window.HokmAI.chooseTrump(match.hands[0]);
+        emitEvent('auto_timeout', { action: 'trump', suit: autoSuit });
+        selectTrump(autoSuit);
+      });
     } else {
       match.statusText = match.players[match.hakemSeat].name + ' در حال انتخاب حکم...';
       emitUpdate();
@@ -250,15 +301,29 @@ window.HokmEngine = (function () {
     if (!match || match.phase !== 'choosing_trump') return false;
     if (!SUITS.includes(suit)) return false;
 
+    clearTurnTimer();
     match.trumpSuit = suit;
     match.phase = 'dealing_rest';
-    match.statusText =
-      'حکم: ' + window.HokmI18n.t('suit_' + suit) + ' ' + window.HokmArt.SUIT_SYMBOLS[suit];
+    const suitName = window.HokmI18n.t('suit_' + suit);
+    const suitSym = window.HokmArt.SUIT_SYMBOLS[suit];
+    match.statusText = 'حکم: ' + suitName + ' ' + suitSym;
+    match.banner = {
+      type: 'hokm',
+      suit,
+      title: 'حکم: ' + suitName,
+      sub: 'حاکم: ' + match.players[match.hakemSeat].name
+    };
     if (window.HokmAudio) window.HokmAudio.playSfx('hokm');
     emitEvent('trump_selected', { seat: match.hakemSeat, suit });
     emitUpdate();
 
-    // Stage 2 & 3: Deal two batches of 4 cards (total 13 cards each)
+    schedule(() => {
+      if (match && match.banner && match.banner.type === 'hokm') {
+        match.banner = null;
+        emitUpdate();
+      }
+    }, 1250);
+
     schedule(() => {
       for (let i = 0; i < 4; i++) {
         for (let offset = 0; offset < 4; offset++) {
@@ -288,6 +353,15 @@ window.HokmEngine = (function () {
     }, 460);
 
     return true;
+  }
+
+  function getFirstFiveSuitCounts() {
+    const counts = { spades: 0, hearts: 0, clubs: 0, diamonds: 0 };
+    if (!match || !match.hands[0]) return counts;
+    match.hands[0].forEach((c) => {
+      if (counts[c.suit] !== undefined) counts[c.suit] += 1;
+    });
+    return counts;
   }
 
   function canReshuffle() {
@@ -327,7 +401,23 @@ window.HokmEngine = (function () {
     if (isHumanTurn) {
       match.statusText = window.HokmI18n.t('yourTurn');
       emitUpdate();
+      startHumanTimer(TURN_DURATION_SEC, () => {
+        if (!match || match.phase !== 'playing' || match.turnSeat !== 0) return;
+        const autoCard = window.HokmAI.chooseCard({
+          seat: 0,
+          hand: match.hands[0],
+          trick: match.trick,
+          trumpSuit: match.trumpSuit,
+          playedCards: match.playedCards,
+          hakemSeat: match.hakemSeat
+        });
+        if (autoCard) {
+          emitEvent('auto_timeout', { action: 'card', card: autoCard });
+          playCard(0, autoCard.id);
+        }
+      });
     } else {
+      clearTurnTimer();
       match.statusText = 'نوبت ' + match.players[match.turnSeat].name;
       emitUpdate();
       const delay = match.isSpectate ? 680 : 620 + Math.floor(Math.random() * 280);
@@ -362,6 +452,8 @@ window.HokmEngine = (function () {
       return { ok: false, msg: 'باید خال زمینه (' + window.HokmI18n.t('suit_' + match.trick[0].card.suit) + ') را بیایید!' };
     }
 
+    if (seat === 0) clearTurnTimer();
+
     hand.splice(cardIdx, 1);
     match.trick.push({ seat, card: chosenCard });
     match.playedCards.push(chosenCard);
@@ -379,6 +471,7 @@ window.HokmEngine = (function () {
   }
 
   function resolveTrick() {
+    clearTurnTimer();
     match.phase = 'trick_resolve';
     const winnerEntry = window.HokmAI.getCurrentTrickWinner(match.trick, match.trumpSuit);
     const winnerSeat = winnerEntry.seat;
@@ -407,7 +500,6 @@ window.HokmEngine = (function () {
           match.tricksThem += 1;
         }
 
-        // Occasional realistic bot chatter
         if (Math.random() < 0.22) {
           const botSeat = winnerSeat === 0 ? 2 : winnerSeat;
           const cheers = ['عالی بود! 👏', 'ببین چه دستی زدم 😎', 'بزن بریم بعدی 🔥', 'ایول یار!'];
@@ -430,6 +522,7 @@ window.HokmEngine = (function () {
   }
 
   function finishHand(winnerTeam) {
+    clearTurnTimer();
     match.phase = 'hand_over';
     const hakemTeam = getTeam(match.hakemSeat);
     const loserTricks = winnerTeam === 0 ? match.tricksThem : match.tricksUs;
@@ -457,6 +550,19 @@ window.HokmEngine = (function () {
 
     const wonLabel = winnerTeam === 0 ? 'تیم ما برنده دست شد!' : 'تیم حریف برنده دست شد!';
     match.statusText = kotType ? wonLabel + ' • ' + kotType : wonLabel;
+    match.banner = {
+      type: 'hand',
+      won: winnerTeam === 0,
+      isKot: Boolean(kotType),
+      title: kotType || wonLabel,
+      sub:
+        'تریک‌ها: ما ' +
+        window.HokmI18n.toDigits(match.tricksUs) +
+        ' - ' +
+        window.HokmI18n.toDigits(match.tricksThem) +
+        ' حریف • امتیاز دست +' +
+        window.HokmI18n.toDigits(points)
+    };
 
     match.lastHandSummary = {
       winnerTeam,
@@ -472,13 +578,11 @@ window.HokmEngine = (function () {
     emitEvent('hand_over', match.lastHandSummary);
     emitUpdate();
 
-    // Check if match target reached
     if (match.scoreUs >= match.targetHands || match.scoreThem >= match.targetHands) {
-      schedule(() => finishMatch(), 1500);
+      schedule(() => finishMatch(), 1550);
       return;
     }
 
-    // Rotate Hakem if Hakem's team lost the hand
     if (winnerTeam !== hakemTeam) {
       match.hakemSeat = (match.hakemSeat + 1) % 4;
     }
@@ -486,11 +590,13 @@ window.HokmEngine = (function () {
 
     schedule(() => {
       beginNewHand();
-    }, 1900);
+    }, 2000);
   }
 
   function finishMatch() {
+    clearTurnTimer();
     match.phase = 'match_over';
+    match.banner = null;
     const usWon = match.scoreUs >= match.targetHands;
 
     let rewardOutcome = null;
@@ -534,6 +640,7 @@ window.HokmEngine = (function () {
     selectTrump,
     playCard,
     getLegalCardsForSeat,
+    getFirstFiveSuitCounts,
     canReshuffle,
     triggerReshuffle,
     getState
