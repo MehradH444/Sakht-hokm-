@@ -11,7 +11,7 @@
 }
 
 /* ==========================================================
-   LUXURY TOGGLE SWITCHES (FIXES RAW CHECKBOXES IN SETTINGS)
+   LUXURY TOGGLE SWITCHES
 ========================================================== */
 .switch {
   position: relative;
@@ -130,9 +130,8 @@
 }
 
 /* ==========================================================
-   PHASE 1 STEP 2: ULTRA MAX-LEVEL GAMEPLAY TABLE GRAPHICS
+   PHASE 1 STEP 2: ULTRA GAMEPLAY TABLE GRAPHICS
 ========================================================== */
-/* Procedural SVG Velvet Cloth Grain Overlay */
 .velvet-grain-layer {
   position: absolute;
   inset: 0;
@@ -150,7 +149,6 @@
   display: block;
 }
 
-/* Dynamic Directional Turn Beam on the Felt */
 .turn-beam-layer {
   position: absolute;
   inset: 0;
@@ -182,7 +180,6 @@
   background: radial-gradient(ellipse at 4% 48%, rgba(255, 221, 128, 0.24) 0%, rgba(251, 113, 133, 0.07) 38%, transparent 64%);
 }
 
-/* Overhead Breathing Chandelier Spotlight */
 .table-chandelier-glow {
   position: absolute;
   top: 45%;
@@ -202,7 +199,6 @@
   50% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
 }
 
-/* Table Impact Micro-Pulse on Trump Cut / Kot */
 .inner-table-felt.table-impact-pulse {
   animation: tableImpactShake 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -214,7 +210,6 @@
   100% { transform: scale(1); }
 }
 
-/* 3D Ace Flip Animation during Hakem Selection */
 .game-table-screen[data-phase="finding_hakem"] .played-card-slot {
   animation: hakemCardFlip3D 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -253,21 +248,52 @@ html[data-gfx="smooth"] .quick-play-art {
 }
 
 /* ==========================================================
-   TIER: ULTRA (MAX-LEVEL SPECULAR SHADERS, CARVED RAIL & DEPTH)
+   PHASE 1 STEP 3: ULTRA MAX-LEVEL SHELL, HOME, MARKET,
+   TOURNAMENTS, LEADERBOARD & PROFILE
 ========================================================== */
+/* 3D Touch-Reactive Tilt & Glare */
+html[data-gfx="ultra"] .fx-tilting {
+  transform: perspective(760px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) scale(0.985) !important;
+  transition: transform 0.08s ease-out !important;
+}
+
+/* Top Header & Bottom Nav Metallic Gold Hairlines */
 html[data-gfx="ultra"] .top-header {
   box-shadow:
-    inset 0 -1px 0 rgba(255, 224, 130, 0.34),
-    0 12px 30px rgba(0, 0, 0, 0.55);
+    inset 0 -1px 0 rgba(255, 224, 130, 0.42),
+    0 12px 32px rgba(0, 0, 0, 0.6);
+}
+
+html[data-gfx="ultra"] .top-header::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 12%;
+  right: 12%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 224, 130, 0.72) 50%, transparent 100%);
+  pointer-events: none;
 }
 
 html[data-gfx="ultra"] .bottom-nav {
   box-shadow:
-    inset 0 1px 0 rgba(255, 224, 130, 0.28),
-    0 -10px 28px rgba(0, 0, 0, 0.58);
+    inset 0 1px 0 rgba(255, 224, 130, 0.34),
+    0 -12px 30px rgba(0, 0, 0, 0.62);
 }
 
-/* Carved Luxury Mahogany + Gold Double-Bevel Table Rail */
+html[data-gfx="ultra"] .currency-pill {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 4px 12px rgba(0, 0, 0, 0.38);
+}
+
+html[data-gfx="ultra"] .vip-pill-btn {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 4px 16px rgba(240, 185, 60, 0.42);
+}
+
+/* Ultra Table Rail & Playing Card Specular Gloss */
 html[data-gfx="ultra"] .inner-table-felt {
   border: 2.5px solid #f4cc62;
   box-shadow:
@@ -280,7 +306,6 @@ html[data-gfx="ultra"] .inner-table-felt {
     0 0 32px rgba(240, 185, 60, 0.18);
 }
 
-/* Specular Gloss & Tactile Lift on Playing Cards */
 html[data-gfx="ultra"] .playing-card::before {
   content: '';
   position: absolute;
@@ -306,13 +331,107 @@ html[data-gfx="ultra"] .hand-card-wrap.selected {
   filter: drop-shadow(0 18px 26px rgba(240, 185, 60, 0.95));
 }
 
-/* Specular Top-Rim Reflections on Luxury Cards */
-html[data-gfx="ultra"] .quick-play-hero,
+/* Home Screen Ultra Depth & Living Specular Rim */
+html[data-gfx="ultra"] .quick-play-hero {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 248, 220, 0.52),
+    inset 0 -14px 28px rgba(3, 14, 24, 0.48),
+    0 16px 38px rgba(0, 0, 0, 0.56),
+    0 0 28px rgba(240, 185, 60, 0.16);
+}
+
 html[data-gfx="ultra"] .reward-card,
 html[data-gfx="ultra"] .mode-card,
-html[data-gfx="ultra"] .market-item,
-html[data-gfx="ultra"] .aaa-tourney-card {
+html[data-gfx="ultra"] .tournament-live-banner,
+html[data-gfx="ultra"] .aaa-more-tile {
   box-shadow:
     inset 0 1px 0 rgba(255, 248, 220, 0.22),
-    0 12px 26px rgba(0, 0, 0, 0.44);
+    0 12px 26px rgba(0, 0, 0, 0.46);
+}
+
+html[data-gfx="ultra"] .mode-icon-box {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 18px rgba(0, 0, 0, 0.42);
+}
+
+/* Market Legendary & Epic Holographic Foil Sweep */
+html[data-gfx="ultra"] .market-item.mkt-rarity-legendary::before {
+  content: '';
+  position: absolute;
+  top: -30%;
+  left: -85%;
+  width: 52%;
+  height: 170%;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 196, 0.24), transparent);
+  transform: skewX(-24deg);
+  animation: foilShimmer 4.8s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 4;
+}
+
+html[data-gfx="ultra"] .market-item.mkt-rarity-legendary {
+  border-color: rgba(255, 221, 128, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 220, 0.42),
+    0 10px 26px rgba(240, 185, 60, 0.24);
+}
+
+html[data-gfx="ultra"] .market-item.mkt-rarity-epic {
+  border-color: rgba(192, 132, 252, 0.62);
+  box-shadow:
+    inset 0 1px 0 rgba(243, 232, 255, 0.24),
+    0 10px 24px rgba(147, 51, 234, 0.2);
+}
+
+@keyframes foilShimmer {
+  0%, 62% { left: -85%; }
+  100% { left: 145%; }
+}
+
+/* Leaderboard Rank #1 Radiant Spotlight & Metallic Podiums */
+html[data-gfx="ultra"] .podium-card.rank-1 {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 232, 148, 0.38) 0%, transparent 62%),
+    linear-gradient(180deg, rgba(56, 42, 14, 0.94) 0%, rgba(13, 30, 50, 0.99) 100%);
+  border: 1.5px solid #ffdd80;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 248, 220, 0.5),
+    0 0 30px rgba(240, 185, 60, 0.34),
+    0 14px 28px rgba(0, 0, 0, 0.5);
+}
+
+html[data-gfx="ultra"] .podium-card.rank-2 {
+  box-shadow: inset 0 1px 0 rgba(241, 245, 249, 0.35), 0 10px 22px rgba(0, 0, 0, 0.42);
+}
+
+html[data-gfx="ultra"] .podium-card.rank-3 {
+  box-shadow: inset 0 1px 0 rgba(253, 186, 116, 0.32), 0 10px 22px rgba(0, 0, 0, 0.42);
+}
+
+/* Tournaments & Knockout Bracket Ultra Polish */
+html[data-gfx="ultra"] .aaa-tourney-card,
+html[data-gfx="ultra"] .brk-spotlight-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 220, 0.28),
+    0 14px 32px rgba(0, 0, 0, 0.5);
+}
+
+html[data-gfx="ultra"] .brk-vs-badge {
+  animation: pulseGold 2.2s ease-in-out infinite;
+}
+
+/* Profile Hero Royal Crest Aura & Jewel Stat Cards */
+html[data-gfx="ultra"] .profile-hero {
+  background:
+    radial-gradient(circle at 50% 14%, rgba(255, 224, 130, 0.3) 0%, rgba(34, 227, 179, 0.1) 42%, transparent 68%),
+    linear-gradient(180deg, rgba(22, 49, 78, 0.96) 0%, rgba(9, 21, 36, 0.99) 100%);
+  border: 1.5px solid rgba(255, 221, 128, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 220, 0.32),
+    0 14px 34px rgba(0, 0, 0, 0.52);
+}
+
+html[data-gfx="ultra"] .stat-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 8px 18px rgba(0, 0, 0, 0.36);
 }
