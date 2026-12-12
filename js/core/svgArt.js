@@ -40,7 +40,7 @@ window.HokmArt = (function () {
       sparkle_gold: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M12 2L14 8.5L20.5 10.5L14 12.5L12 19L10 12.5L3.5 10.5L10 8.5L12 2Z" fill="#ffdd80"/><path d="M18.5 15L19.4 17.6L22 18.5L19.4 19.4L18.5 22L17.6 19.4L15 18.5L17.6 17.6L18.5 15Z" fill="#22e3b3"/></svg>`,
       play_tri: `<svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor"><path d="M14 4.2L4 10L14 15.8V4.2Z"/></svg>`,
 
-      /* Quick Play Tier Crests & Booster Icons (Part 3 AAA) */
+      /* Quick Play Tier Crests & Booster Icons */
       tier_normal: `<svg viewBox="0 0 36 36" width="30" height="30" fill="none"><defs><linearGradient id="tnG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a7f3d0"/><stop offset="50%" stop-color="#22e3b3"/><stop offset="100%" stop-color="#0d6c55"/></linearGradient></defs><path d="M18 4L30 9V17.5C30 24.5 24.8 29.4 18 32C11.2 29.4 6 24.5 6 17.5V9L18 4Z" fill="rgba(34,227,179,0.16)" stroke="url(#tnG)" stroke-width="2" stroke-linejoin="round"/><text x="18" y="23" text-anchor="middle" fill="#a7f3d0" font-size="14" font-weight="900">♠</text></svg>`,
       tier_advanced: `<svg viewBox="0 0 36 36" width="30" height="30" fill="none"><defs><linearGradient id="taG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0369a1"/></linearGradient></defs><polygon points="18,3 31,11 28,27 18,33 8,27 5,11" fill="rgba(56,189,248,0.18)" stroke="url(#taG)" stroke-width="2" stroke-linejoin="round"/><path d="M12 24L24 12M24 24L12 12" stroke="#bae6fd" stroke-width="2.2" stroke-linecap="round"/><circle cx="18" cy="18" r="2.6" fill="#ffdd80"/></svg>`,
       tier_pro: `<svg viewBox="0 0 36 36" width="30" height="30" fill="none"><defs><linearGradient id="tpG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f3e8ff"/><stop offset="48%" stop-color="#c084fc"/><stop offset="100%" stop-color="#6d28d9"/></linearGradient></defs><polygon points="18,3 31,14 26,31 10,31 5,14" fill="rgba(192,132,252,0.2)" stroke="url(#tpG)" stroke-width="2" stroke-linejoin="round"/><path d="M18 9.5C21.5 14 23.5 17.2 22.8 20.8C22.2 23.8 20 25.5 18 25.5C16 25.5 13.8 23.8 13.2 20.8C12.5 17.2 14.5 14 18 9.5Z" fill="#e9d5ff"/><path d="M18 15.5C19.6 17.8 20.4 19.6 20 21.5C19.6 23 18.8 23.8 18 23.8C17.2 23.8 16.4 23 16 21.5C15.6 19.6 16.4 17.8 18 15.5Z" fill="#ffd978"/></svg>`,
@@ -345,74 +345,169 @@ window.HokmArt = (function () {
       </div>`;
   }
 
+  /* ==========================================================
+     PART 5 COLLECTOR-GRADE CARD BACKS (NO DUPLICATE SVG IDS)
+  ========================================================== */
   function renderCardBack(cardBackId) {
     switch (cardBackId) {
       case 'cb_yalda_pomegranate':
         return `
           <svg viewBox="0 0 70 100" width="100%" height="100%">
-            <rect width="70" height="100" rx="6" fill="#5c0b1e"/>
-            <rect x="4" y="4" width="62" height="92" rx="4" fill="none" stroke="#fbbf24" stroke-width="1.6"/>
-            <circle cx="35" cy="50" r="18" fill="#991b1b" stroke="#fde047" stroke-width="1.6"/>
-            <path d="M29 31 L35 24 L41 31" fill="#fbbf24"/>
-            <circle cx="30" cy="48" r="3" fill="#fda4af"/>
-            <circle cx="40" cy="48" r="3" fill="#fda4af"/>
-            <circle cx="35" cy="56" r="3.2" fill="#fda4af"/>
-            <circle cx="35" cy="43" r="2.6" fill="#fecdd3"/>
+            <rect width="70" height="100" rx="6" fill="#4f091a"/>
+            <rect x="3.5" y="3.5" width="63" height="93" rx="4.5" fill="none" stroke="#f5c041" stroke-width="1.6"/>
+            <rect x="7" y="7" width="56" height="86" rx="3" fill="#6b0d24" stroke="#ffd978" stroke-width="0.7" opacity="0.75"/>
+            <path d="M10 10 L18 10 L10 18 Z M60 10 L52 10 L60 18 Z M10 90 L18 90 L10 82 Z M60 90 L52 90 L60 82 Z" fill="#f5c041" opacity="0.75"/>
+            <ellipse cx="35" cy="50" rx="21" ry="28" fill="none" stroke="#fbbf24" stroke-width="0.9" stroke-dasharray="3 2"/>
+            <path d="M28 32 L31 24 L35 29 L39 24 L42 32 Z" fill="#fbbf24"/>
+            <circle cx="35" cy="51" r="16.5" fill="#991b1b" stroke="#fde047" stroke-width="1.6"/>
+            <circle cx="35" cy="51" r="12" fill="#be123c" opacity="0.75"/>
+            <circle cx="30" cy="48" r="2.7" fill="#fda4af"/>
+            <circle cx="40" cy="48" r="2.7" fill="#fda4af"/>
+            <circle cx="35" cy="55" r="3" fill="#fecdd3"/>
+            <circle cx="35" cy="43.5" r="2.3" fill="#ffe4e6"/>
+            <circle cx="35" cy="18" r="2" fill="#fde68a"/>
+            <circle cx="35" cy="82" r="2" fill="#fde68a"/>
           </svg>`;
       case 'cb_shabcheragh':
         return `
           <svg viewBox="0 0 70 100" width="100%" height="100%">
-            <rect width="70" height="100" rx="6" fill="#1e1038"/>
-            <rect x="4" y="4" width="62" height="92" rx="4" fill="none" stroke="#c084fc" stroke-width="1.5"/>
-            <polygon points="35,20 55,50 35,80 15,50" fill="#4c1d95" stroke="#fde047" stroke-width="1.8"/>
-            <polygon points="35,34 45,50 35,66 25,50" fill="#e9d5ff"/>
-            <circle cx="35" cy="50" r="4" fill="#fbbf24"/>
+            <rect width="70" height="100" rx="6" fill="#180b30"/>
+            <rect x="3.5" y="3.5" width="63" height="93" rx="4.5" fill="none" stroke="#c084fc" stroke-width="1.6"/>
+            <rect x="7.5" y="7.5" width="55" height="85" rx="3" fill="#27124d" stroke="#fde047" stroke-width="0.75" opacity="0.8"/>
+            <polygon points="35,14 57,50 35,86 13,50" fill="#3b1675" stroke="#fde047" stroke-width="1.5"/>
+            <polygon points="35,24 49,50 35,76 21,50" fill="#5b21b6" stroke="#e9d5ff" stroke-width="1"/>
+            <polygon points="35,34 44,50 35,66 26,50" fill="#e9d5ff"/>
+            <circle cx="35" cy="50" r="4.5" fill="#fbbf24"/>
+            <circle cx="15" cy="16" r="1.8" fill="#fde68a"/>
+            <circle cx="55" cy="16" r="1.8" fill="#fde68a"/>
+            <circle cx="15" cy="84" r="1.8" fill="#fde68a"/>
+            <circle cx="55" cy="84" r="1.8" fill="#fde68a"/>
           </svg>`;
       case 'cb_carpet':
         return `
           <svg viewBox="0 0 70 100" width="100%" height="100%">
-            <rect width="70" height="100" rx="6" fill="#7c1d24"/>
-            <rect x="4" y="4" width="62" height="92" rx="4" fill="none" stroke="#f5d08a" stroke-width="2"/>
-            <rect x="9" y="9" width="52" height="82" rx="3" fill="#0f2942" stroke="#f59e0b" stroke-width="1.2"/>
-            <polygon points="35,22 50,50 35,78 20,50" fill="#991b1b" stroke="#fde68a" stroke-width="1.4"/>
-            <circle cx="35" cy="50" r="7" fill="#fbbf24"/>
+            <rect width="70" height="100" rx="6" fill="#70171f"/>
+            <rect x="3.5" y="3.5" width="63" height="93" rx="4" fill="none" stroke="#f5d08a" stroke-width="2"/>
+            <rect x="8.5" y="8.5" width="53" height="83" rx="2.5" fill="#0d253d" stroke="#f59e0b" stroke-width="1.2"/>
+            <rect x="12" y="12" width="46" height="76" rx="2" fill="none" stroke="#fde68a" stroke-width="0.7" stroke-dasharray="2.5 2"/>
+            <polygon points="35,19 52,50 35,81 18,50" fill="#881320" stroke="#fde68a" stroke-width="1.4"/>
+            <polygon points="35,29 45,50 35,71 25,50" fill="#133859" stroke="#f59e0b" stroke-width="1"/>
+            <polygon points="35,39 41,50 35,61 29,50" fill="#fbbf24"/>
+            <circle cx="35" cy="50" r="2.6" fill="#7c1d24"/>
           </svg>`;
       case 'cb_eslimi':
         return `
           <svg viewBox="0 0 70 100" width="100%" height="100%">
-            <rect width="70" height="100" rx="6" fill="#0b3b49"/>
-            <rect x="4" y="4" width="62" height="92" rx="4" fill="none" stroke="#5eead4" stroke-width="1.6"/>
-            <circle cx="35" cy="50" r="20" fill="none" stroke="#2dd4bf" stroke-width="1.5"/>
-            <polygon points="35,24 43,42 61,50 43,58 35,76 27,58 9,50 27,42" fill="#14b8a6" stroke="#fef08a" stroke-width="1.2"/>
-            <circle cx="35" cy="50" r="5" fill="#fef08a"/>
+            <rect width="70" height="100" rx="6" fill="#08303d"/>
+            <rect x="3.5" y="3.5" width="63" height="93" rx="4.5" fill="none" stroke="#5eead4" stroke-width="1.6"/>
+            <rect x="7.5" y="7.5" width="55" height="85" rx="3" fill="#0d4454" stroke="#fef08a" stroke-width="0.75" opacity="0.75"/>
+            <circle cx="35" cy="50" r="22" fill="none" stroke="#2dd4bf" stroke-width="1.4"/>
+            <circle cx="35" cy="50" r="16" fill="none" stroke="#fef08a" stroke-width="0.9" stroke-dasharray="3 2"/>
+            <polygon points="35,21 42,41 61,50 42,59 35,79 28,59 9,50 28,41" fill="#14b8a6" stroke="#fef08a" stroke-width="1.15"/>
+            <polygon points="35,33 41,50 35,67 29,50" fill="#08303d"/>
+            <circle cx="35" cy="50" r="4.5" fill="#fde047"/>
           </svg>`;
       default:
         return `
           <svg viewBox="0 0 70 100" width="100%" height="100%">
-            <rect width="70" height="100" rx="6" fill="#0c223b"/>
-            <rect x="4" y="4" width="62" height="92" rx="4" fill="none" stroke="#f0b93c" stroke-width="1.6"/>
-            <rect x="8" y="8" width="54" height="84" rx="2.5" fill="none" stroke="#f0b93c" stroke-width="0.8" opacity="0.55"/>
-            <polygon points="35,22 52,50 35,78 18,50" fill="#15375c" stroke="#f0b93c" stroke-width="1.5"/>
+            <rect width="70" height="100" rx="6" fill="#0a1f36"/>
+            <rect x="3.5" y="3.5" width="63" height="93" rx="4.5" fill="none" stroke="#f0b93c" stroke-width="1.7"/>
+            <rect x="7.5" y="7.5" width="55" height="85" rx="3" fill="#102b4a" stroke="#ffdd80" stroke-width="0.75" opacity="0.65"/>
+            <path d="M10 10 L17 10 L10 17 Z M60 10 L53 10 L60 17 Z M10 90 L17 90 L10 83 Z M60 90 L53 90 L60 83 Z" fill="#f0b93c" opacity="0.75"/>
+            <polygon points="35,19 53,50 35,81 17,50" fill="#173e66" stroke="#f0b93c" stroke-width="1.45"/>
+            <polygon points="35,27 46,50 35,73 24,50" fill="#0b223a" stroke="#ffdd80" stroke-width="0.8" opacity="0.8"/>
             <text x="35" y="56" text-anchor="middle" fill="#ffd978" font-size="18" font-weight="900">♠</text>
+            <circle cx="35" cy="14" r="1.7" fill="#ffd978"/>
+            <circle cx="35" cy="86" r="1.7" fill="#ffd978"/>
           </svg>`;
     }
+  }
+
+  /* ==========================================================
+     PART 5 COLLECTOR-GRADE ROYAL COURT & ACE SVG ARTWORK
+  ========================================================== */
+  function getCourtArtSvg(rank, suitSym, isRed, isDarkFace) {
+    const accent = isRed ? (isDarkFace ? '#fb7185' : '#c81e3b') : (isDarkFace ? '#fde68a' : '#182438');
+    const gold = '#e7b238';
+    const goldLight = '#fff0b3';
+    const robe = isRed ? '#9f1239' : '#1e3a5f';
+    const frameBg = isDarkFace ? 'rgba(255,221,128,0.08)' : 'rgba(240,185,60,0.1)';
+
+    if (rank === 'A') {
+      return `
+        <svg viewBox="0 0 60 84" class="court-art-svg" aria-hidden="true">
+          <rect x="6" y="10" width="48" height="64" rx="8" fill="${frameBg}" stroke="${gold}" stroke-width="1.2" opacity="0.9"/>
+          <polygon points="30,14 48,42 30,70 12,42" fill="none" stroke="${gold}" stroke-width="0.85" opacity="0.65"/>
+          <circle cx="30" cy="42" r="17" fill="${frameBg}" stroke="${gold}" stroke-width="1" stroke-dasharray="3 2"/>
+          <text x="30" y="51" text-anchor="middle" fill="${accent}" font-size="29" font-weight="900">${suitSym}</text>
+          <path d="M23 20 L25 14 L30 18 L35 14 L37 20 Z" fill="${gold}"/>
+          <circle cx="30" cy="67" r="2.2" fill="${gold}"/>
+        </svg>`;
+    }
+
+    if (rank === 'K') {
+      return `
+        <svg viewBox="0 0 60 84" class="court-art-svg" aria-hidden="true">
+          <rect x="6" y="10" width="48" height="64" rx="8" fill="${frameBg}" stroke="${gold}" stroke-width="1.2"/>
+          <path d="M16 70 C16 53 44 53 44 70 Z" fill="${robe}" stroke="${gold}" stroke-width="1.1"/>
+          <path d="M23 58 L30 67 L37 58" fill="none" stroke="${goldLight}" stroke-width="1.3"/>
+          <circle cx="30" cy="42" r="10.5" fill="#fde6c4" stroke="${gold}" stroke-width="1"/>
+          <path d="M22 46 Q30 56 38 46 Q34 50 30 50 Q26 50 22 46 Z" fill="#3b2614"/>
+          <path d="M18 33 L16 20 L24 26 L30 16 L36 26 L44 20 L42 33 Z" fill="${gold}" stroke="#78350f" stroke-width="1"/>
+          <circle cx="30" cy="25" r="2" fill="${accent}"/>
+          <text x="30" y="69" text-anchor="middle" fill="${goldLight}" font-size="11" font-weight="900">${suitSym}</text>
+        </svg>`;
+    }
+
+    if (rank === 'Q') {
+      return `
+        <svg viewBox="0 0 60 84" class="court-art-svg" aria-hidden="true">
+          <rect x="6" y="10" width="48" height="64" rx="8" fill="${frameBg}" stroke="${gold}" stroke-width="1.2"/>
+          <path d="M17 70 C17 53 43 53 43 70 Z" fill="${robe}" stroke="${gold}" stroke-width="1.1"/>
+          <ellipse cx="30" cy="42" rx="9.5" ry="10.5" fill="#fde6c4" stroke="${gold}" stroke-width="1"/>
+          <path d="M20 43 C19 32 23 26 30 26 C37 26 41 32 40 43" fill="none" stroke="#3b2614" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M21 31 Q30 18 39 31 L36 33 Q30 25 24 33 Z" fill="${gold}" stroke="#78350f" stroke-width="0.9"/>
+          <circle cx="30" cy="23" r="2.4" fill="${accent}"/>
+          <circle cx="24" cy="27" r="1.4" fill="${goldLight}"/>
+          <circle cx="36" cy="27" r="1.4" fill="${goldLight}"/>
+          <text x="30" y="69" text-anchor="middle" fill="${goldLight}" font-size="11" font-weight="900">${suitSym}</text>
+        </svg>`;
+    }
+
+    /* Jack (J - سرباز) */
+    return `
+      <svg viewBox="0 0 60 84" class="court-art-svg" aria-hidden="true">
+        <rect x="6" y="10" width="48" height="64" rx="8" fill="${frameBg}" stroke="${gold}" stroke-width="1.2"/>
+        <path d="M17 70 C17 54 43 54 43 70 Z" fill="${robe}" stroke="${gold}" stroke-width="1.1"/>
+        <circle cx="30" cy="43" r="9.8" fill="#fde6c4" stroke="${gold}" stroke-width="1"/>
+        <path d="M19 38 C19 25 41 25 41 38 Z" fill="#475569" stroke="${gold}" stroke-width="1.2"/>
+        <path d="M30 16 L30 27" stroke="${gold}" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="30" cy="17" r="2.2" fill="${accent}"/>
+        <path d="M44 22 L44 68" stroke="${gold}" stroke-width="1.6" stroke-linecap="round"/>
+        <polygon points="44,16 47,23 41,23" fill="${accent}"/>
+        <text x="30" y="69" text-anchor="middle" fill="${goldLight}" font-size="11" font-weight="900">${suitSym}</text>
+      </svg>`;
   }
 
   function renderPlayingCard(card, faceThemeId, isTrump) {
     const suitSym = SUIT_SYMBOLS[card.suit] || '♠';
     const isRed = card.suit === 'hearts' || card.suit === 'diamonds';
     const colorClass = isRed ? 'suit-red' : 'suit-black';
-    const faceClass = faceThemeId && faceThemeId !== 'cf_classic' ? 'face-' + faceThemeId.replace('cf_', '') : '';
+    const faceClass = faceThemeId && faceThemeId !== 'cf_classic' ? 'face-' + faceThemeId.replace('cf_', '') : 'face-classic';
+    const isDarkFace = faceThemeId === 'cf_yalda_cards' || faceThemeId === 'cf_iranshahr';
     const trumpClass = isTrump ? 'is-trump' : '';
     const isCourt = ['J', 'Q', 'K', 'A'].includes(card.rank);
-    const courtLabel = card.rank === 'A' ? 'آس' : card.rank === 'K' ? 'شاه' : card.rank === 'Q' ? 'بی‌بی' : 'سرباز';
 
     const centerHtml = isCourt
-      ? `<div class="card-court-badge"><span>${suitSym}</span><span style="font-size:9px">${courtLabel}</span></div>`
-      : `<span class="card-center-suit">${suitSym}</span>`;
+      ? getCourtArtSvg(card.rank, suitSym, isRed, isDarkFace)
+      : `<div class="card-pip-medallion">
+           <span class="card-center-suit">${suitSym}</span>
+         </div>`;
 
     return `
       <div class="playing-card ${colorClass} ${faceClass} ${trumpClass}">
+        ${isTrump ? `<span class="card-trump-star" title="حکم">★</span>` : ''}
+        <div class="card-inner-frame"></div>
         <div class="card-corner">
           <span class="card-rank">${card.rank}</span>
           <span class="card-suit-mini">${suitSym}</span>
