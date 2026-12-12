@@ -2,7 +2,7 @@ window.HokmMore = (function () {
   let friendsTab = 'list';
   let friendsSearch = '';
   let clanSearch = '';
-  let msgTab = 'global';
+  let msgTab = 'public';
   let notifFilter = 'all';
 
   /* ==================== HELPERS ==================== */
@@ -31,12 +31,37 @@ window.HokmMore = (function () {
     return raw.map((item) => (typeof item === 'object' ? item.id : item));
   }
 
-  function getDmChannelKey(st) {
+  function getPublicChannelKey(st) {
     const msgs = (st && st.messages) || {};
-    if (Array.isArray(msgs.direct)) return 'direct';
+    if (Array.isArray(msgs.public)) return 'public';
+    if (Array.isArray(msgs.global)) return 'global';
+    return 'public';
+  }
+
+  function getPrivateChannelKey(st) {
+    const msgs = (st && st.messages) || {};
     if (Array.isArray(msgs.private)) return 'private';
+    if (Array.isArray(msgs.direct)) return 'direct';
     if (Array.isArray(msgs.friends)) return 'friends';
-    return 'global';
+    return 'private';
+  }
+
+  function formatAudioTime(sec) {
+    const safe = Math.max(0, Math.floor(Number(sec) || 0));
+    const m = Math.floor(safe / 60);
+    const s = safe % 60;
+    return window.HokmI18n.toDigits(String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'));
+  }
+
+  function getTrackGlyph(trackId) {
+    const id = String(trackId || '');
+    if (id.includes('trumpet')) return '🎺';
+    if (id.includes('tar')) return '🪕';
+    if (id.includes('santoor')) return '🎼';
+    if (id.includes('piano')) return '🎹';
+    if (id.includes('guitar')) return '🎸';
+    if (id === 'custom') return '🎧';
+    return '🎵';
   }
 
   /* ==========================================================
@@ -49,7 +74,9 @@ window.HokmMore = (function () {
     const reqCount = ((st.friends && st.friends.requests) || []).length;
     const friendCount = ((st.friends && st.friends.list) || []).length;
     const vipActive = window.HokmState.isVip();
-    const musicLive = Boolean(st.settings.music && st.music && st.music.enabled);
+    const musicLive = window.HokmAudio && typeof window.HokmAudio.isPlaying === 'function'
+      ? window.HokmAudio.isPlaying()
+      : Boolean(st.settings.music && st.music && st.music.enabled);
 
     const tiles = [
       {
@@ -71,7 +98,7 @@ window.HokmMore = (function () {
       {
         id: 'messages',
         title: 'گفت‌وگوها',
-        desc: 'چت عمومی و اتحاد',
+        desc: 'چت عمومی، اتحاد و دوستان',
         icon: 'chat_lounge',
         tone: 'blue'
       },
@@ -86,7 +113,7 @@ window.HokmMore = (function () {
       {
         id: 'music',
         title: 'جعبه موسیقی',
-        desc: musicLive ? 'در حال پخش ♪' : 'آهنگ‌های اصیل و دلخواه',
+        desc: musicLive ? 'در حال پخش زنده ♪' : 'استودیوی موسیقی و MP3',
         icon: 'music_vinyl',
         tone: 'purple',
         badge: musicLive ? 'پخش' : ''
@@ -127,7 +154,7 @@ window.HokmMore = (function () {
               ${vipActive ? `<span class="tag-pill gold">👑 VIP</span>` : ''}
             </div>
             <div class="fs-11 text-secondary mt-1">
-              ${st.clan ? '🛡️ اتحاد: ' + st.clan.name : 'مرکز اجتماعی، تنظیمات و امکانات حکم مستر'}
+              ${st.clan ? '🛡️ اتحاد: ' + st.clan.name : 'مرکز اجتماعی، استودیوی موسیقی و امکانات حکم مستر'}
             </div>
           </div>
         </div>
@@ -154,7 +181,7 @@ window.HokmMore = (function () {
           .join('')}
       </div>
 
-      <div class="version-footer">حکم مستر • نسخه لوکس ۲.۰ (آماده نصب PWA)</div>`;
+      <div class="version-footer">حکم مستر • نسخه لوکس ۲.۱</div>`;
 
     container.querySelector('#btn-more-go-market').onclick = () => {
       window.HokmAudio.playSfx('click');
@@ -167,7 +194,7 @@ window.HokmMore = (function () {
         const target = btn.getAttribute('data-more-open');
         if (target === 'clans') openClans();
         else if (target === 'friends') openFriends();
-        else if (target === 'messages') openMessages('global');
+        else if (target === 'messages') openMessages('public');
         else if (target === 'notifications') openNotifications();
         else if (target === 'music') openMusicBox();
         else if (target === 'settings') openSettings();
@@ -277,6 +304,7 @@ window.HokmMore = (function () {
       let bodyHtml = '';
       if (myClan) {
         const memPct = Math.min(100, Math.round(((myClan.members || 1) / Math.max(1, myClan.maxMembers || 30)) * 100));
+        const clanPower = myClan.power || myClan.score || 12400;
         bodyHtml = `
           <div class="clan-hq-card mb-3">
             <div class="clan-head">
@@ -292,16 +320,16 @@ window.HokmMore = (function () {
 
             <div class="tourney-meta-grid mt-3">
               <div class="tourney-meta-box">
-                <span class="tourney-meta-label">امتیاز اتحاد</span>
-                <span class="tourney-meta-val text-gold">${window.HokmI18n.formatCompact(myClan.score || 12400)}</span>
+                <span class="tourney-meta-label">قدرت اتحاد</span>
+                <span class="tourney-meta-val text-gold">${window.HokmI18n.formatCompact(clanPower)}</span>
               </div>
               <div class="tourney-meta-box">
                 <span class="tourney-meta-label">اعضا</span>
                 <span class="tourney-meta-val text-emerald">${window.HokmI18n.toDigits(myClan.members || 1)}/${window.HokmI18n.toDigits(myClan.maxMembers || 30)}</span>
               </div>
               <div class="tourney-meta-box">
-                <span class="tourney-meta-label">حداقل سطح</span>
-                <span class="tourney-meta-val">${window.HokmI18n.toDigits(myClan.minLevel || 1)}</span>
+                <span class="tourney-meta-label">سطح اتحاد</span>
+                <span class="tourney-meta-val">${window.HokmI18n.toDigits(myClan.level || 1)}</span>
               </div>
             </div>
 
@@ -338,6 +366,7 @@ window.HokmMore = (function () {
       bodyHtml += filteredClans
         .map((c) => {
           const isMine = myClan && myClan.id === c.id;
+          const cPower = c.power || c.score || 0;
           return `
             <div class="clan-card ${isMine ? 'card-gold' : ''}">
               <div class="clan-head">
@@ -345,13 +374,13 @@ window.HokmMore = (function () {
                 <div style="flex:1;min-width:0">
                   <div class="flex items-center justify-between gap-2">
                     <span class="fw-900 fs-14 text-gold">${c.name}</span>
-                    <span class="tag-pill blue">★ ${window.HokmI18n.formatCompact(c.score || 0)}</span>
+                    <span class="tag-pill blue">★ ${window.HokmI18n.formatCompact(cPower)}</span>
                   </div>
                   <div class="fs-11 text-muted mt-1">${c.desc || ''}</div>
                 </div>
               </div>
               <div class="flex items-center justify-between pt-2" style="border-top:1px solid rgba(255,255,255,0.07)">
-                <span class="fs-11 text-secondary">اعضا: ${window.HokmI18n.toDigits(c.members || 12)}/${window.HokmI18n.toDigits(c.maxMembers || 30)} • سطح ${window.HokmI18n.toDigits(c.minLevel || 1)}+</span>
+                <span class="fs-11 text-secondary">اعضا: ${window.HokmI18n.toDigits(c.members || 12)}/${window.HokmI18n.toDigits(c.maxMembers || 60)} • سطح اتحاد ${window.HokmI18n.toDigits(c.level || 1)}</span>
                 ${
                   isMine
                     ? `<span class="tag-pill green">اتحاد شما ✓</span>`
@@ -416,10 +445,6 @@ window.HokmMore = (function () {
             const id = b.getAttribute('data-join-clan');
             const target = allClans.find((x) => x.id === id);
             if (!target) return;
-            if (st.user.level < (target.minLevel || 1)) {
-              window.HokmUI.showToast('برای عضویت در این اتحاد حداقل سطح ' + window.HokmI18n.toDigits(target.minLevel) + ' لازم است.', 'error');
-              return;
-            }
             window.HokmState.joinClan(target);
             window.HokmAudio.playSfx('win');
             window.HokmUI.showToast('به اتحاد «' + target.name + '» خوش آمدید! 🛡️', 'gold');
@@ -688,15 +713,18 @@ window.HokmMore = (function () {
   }
 
   /* ==========================================================
-     MESSAGES / LIVE CHAT LOUNGE
+     MESSAGES / LIVE CHAT LOUNGE (PUBLIC / CLAN / PRIVATE)
   ========================================================== */
   function openMessages(initialTab) {
-    if (initialTab) msgTab = initialTab;
+    if (initialTab) {
+      msgTab = initialTab === 'global' ? 'public' : initialTab === 'dm' ? 'private' : initialTab;
+    }
 
     function renderMessages() {
       const st = window.HokmState.get();
-      const dmKey = getDmChannelKey(st);
-      const activeKey = msgTab === 'clan' ? 'clan' : msgTab === 'dm' ? dmKey : 'global';
+      const pubKey = getPublicChannelKey(st);
+      const privKey = getPrivateChannelKey(st);
+      const activeKey = msgTab === 'clan' ? 'clan' : msgTab === 'private' ? privKey : pubKey;
       const list = (st.messages && st.messages[activeKey]) || [];
       const clanLocked = msgTab === 'clan' && !st.clan;
 
@@ -704,9 +732,9 @@ window.HokmMore = (function () {
 
       const bodyHtml = `
         <div class="tabs-bar">
-          <button class="tab-btn ${msgTab === 'global' ? 'active' : ''}" data-msg-tab="global">تالار عمومی</button>
+          <button class="tab-btn ${msgTab === 'public' ? 'active' : ''}" data-msg-tab="public">تالار عمومی</button>
           <button class="tab-btn ${msgTab === 'clan' ? 'active' : ''}" data-msg-tab="clan">چت اتحاد</button>
-          ${dmKey !== 'global' ? `<button class="tab-btn ${msgTab === 'dm' ? 'active' : ''}" data-msg-tab="dm">پیام دوستان</button>` : ''}
+          <button class="tab-btn ${msgTab === 'private' ? 'active' : ''}" data-msg-tab="private">پیام دوستان</button>
         </div>
 
         ${
@@ -862,7 +890,7 @@ window.HokmMore = (function () {
   }
 
   /* ==========================================================
-     HOKM RULES & GRANDMASTER GUIDE (NEW IN PART 9)
+     HOKM RULES & GRANDMASTER GUIDE
   ========================================================== */
   function openRulesGuide() {
     const bodyHtml = `
@@ -897,86 +925,242 @@ window.HokmMore = (function () {
   }
 
   /* ==========================================================
-     MUSIC BOX (UPGRADED UI — AUDIO ENGINE UPGRADE IN PART 10)
+     PART 10B: 100% STUDIO-GRADE MUSIC BOX (LIVE 24-BAR VISUALIZER,
+     TRANSPORT, 3-MODE EQ & FULL CUSTOM MP3 SEEK PLAYER)
   ========================================================== */
   function openMusicBox() {
     function renderMusic() {
       const st = window.HokmState.get();
       const tracks = window.HokmCatalog.MUSIC_TRACKS || [];
-      const curId = st.music.trackId || 'default';
-      const vol = st.music.volume !== undefined ? st.music.volume : 60;
+      const curId = (st.music && st.music.trackId) || 'default';
+      const vol = st.music && st.music.volume !== undefined ? st.music.volume : 60;
       const playing = window.HokmAudio.isPlaying();
       const vipActive = window.HokmState.isVip();
+      const eqMode = typeof window.HokmAudio.getEqPreset === 'function' ? window.HokmAudio.getEqPreset() : 'balanced';
+      const pbMode = typeof window.HokmAudio.getPlaybackMode === 'function' ? window.HokmAudio.getPlaybackMode() : 'repeat_all';
+      const customInfo = typeof window.HokmAudio.getCustomTrackInfo === 'function'
+        ? window.HokmAudio.getCustomTrackInfo()
+        : { loaded: false, name: '', currentTime: 0, duration: 0, pct: 0 };
+
+      const curTrackObj = tracks.find((t) => t.id === curId) || tracks[0];
+      const nowPlayingTitle = curId === 'custom' && customInfo.loaded
+        ? customInfo.name
+        : (curTrackObj && curTrackObj.name) || 'آهنگ پیش‌فرض (آرام)';
+      const nowPlayingSub = curId === 'custom' && customInfo.loaded
+        ? 'فایل شخصی از حافظه دستگاه'
+        : 'سنتز ۴ لایه استودیویی • ' + window.HokmI18n.toDigits((curTrackObj && curTrackObj.bpm) || 84) + ' BPM';
+
+      const pbModeMeta = {
+        repeat_all: { icon: '🔁', label: 'تکرار لیست' },
+        repeat_one: { icon: '🔂', label: 'تکرار قطعه' },
+        shuffle: { icon: '🔀', label: 'تصادفی' }
+      }[pbMode] || { icon: '🔁', label: 'تکرار لیست' };
+
+      const barsHtml = Array.from({ length: 24 }, () => `<span class="viz-bar"></span>`).join('');
 
       const bodyHtml = `
         <div class="music-studio-hero mb-3">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <div class="flex items-center gap-2">
-              <div class="music-vinyl-disc ${playing ? 'spinning' : ''}">${window.HokmArt.icon('music_vinyl')}</div>
-              <div>
-                <div class="fw-900 fs-15 text-gold">استودیوی موسیقی حکم مستر</div>
-                <div class="fs-11 text-secondary">${playing ? 'در حال پخش زنده ♪' : 'پخش متوقف است'}</div>
+          <div class="music-studio-top">
+            <div class="music-vinyl-disc ${playing ? 'spinning' : ''}">${window.HokmArt.icon('music_vinyl')}</div>
+            <div style="flex:1;min-width:0">
+              <div class="flex items-center gap-2">
+                <span class="tag-pill ${playing ? 'green' : 'purple'}">${playing ? '● در حال پخش زنده' : 'آماده پخش'}</span>
+                <span class="fs-10 text-muted">${pbModeMeta.label}</span>
               </div>
+              <div class="fw-900 fs-15 text-gold mt-1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nowPlayingTitle}</div>
+              <div class="fs-11 text-secondary">${nowPlayingSub}</div>
             </div>
-            <button class="btn btn-sm ${playing ? 'btn-emerald' : 'btn-gold'}" id="btn-music-master-toggle">
-              ${playing ? 'توقف ⏸' : 'پخش ▶'}
-            </button>
           </div>
 
-          <div class="flex items-center gap-3">
-            <span class="fs-11 fw-800 text-muted">بلندی صدا</span>
+          <div class="music-visualizer-box ${playing ? 'is-live' : ''}" id="music-visualizer-box" aria-hidden="true">
+            ${barsHtml}
+          </div>
+
+          ${
+            curId === 'custom' && customInfo.loaded
+              ? `<div class="music-custom-seek-box">
+                   <span class="fs-10 fw-800 text-gold" id="lbl-custom-cur">${formatAudioTime(customInfo.currentTime)}</span>
+                   <input type="range" min="0" max="100" value="${customInfo.pct}" id="inp-custom-seek" style="flex:1;accent-color:var(--emerald-bright)">
+                   <span class="fs-10 fw-800 text-muted" id="lbl-custom-dur">${formatAudioTime(customInfo.duration)}</span>
+                 </div>`
+              : ''
+          }
+
+          <div class="music-transport-row">
+            <button class="transport-btn mode-btn" id="btn-music-mode" title="${pbModeMeta.label}">${pbModeMeta.icon}</button>
+            <button class="transport-btn" id="btn-music-next" title="قطعه بعدی">⏭</button>
+            <button class="transport-btn play-main ${playing ? 'is-playing' : ''}" id="btn-music-master-toggle" aria-label="${playing ? 'توقف' : 'پخش'}">
+              ${playing ? '⏸' : '▶'}
+            </button>
+            <button class="transport-btn" id="btn-music-prev" title="قطعه قبلی">⏮</button>
+            <span class="transport-bpm-pill">${getTrackGlyph(curId)}</span>
+          </div>
+
+          <div class="music-vol-row">
+            <span class="fs-11 fw-800 text-muted">🔊 صدا</span>
             <input type="range" min="0" max="100" value="${vol}" id="inp-music-vol" style="flex:1;accent-color:var(--gold)">
-            <span class="fs-12 fw-900 text-gold" id="lbl-music-vol">${window.HokmI18n.toDigits(vol)}%</span>
+            <span class="fs-12 fw-900 text-gold" id="lbl-music-vol" style="min-width:34px;text-align:end">${window.HokmI18n.toDigits(vol)}%</span>
+          </div>
+
+          <div class="music-eq-bar">
+            <span class="fs-11 fw-800 text-muted">اکولایزر:</span>
+            <div class="music-eq-pills">
+              <button class="eq-pill-btn ${eqMode === 'balanced' ? 'active' : ''}" data-eq-preset="balanced">استاندارد</button>
+              <button class="eq-pill-btn ${eqMode === 'warm' ? 'active' : ''}" data-eq-preset="warm">بیس عمیق</button>
+              <button class="eq-pill-btn ${eqMode === 'lounge' ? 'active' : ''}" data-eq-preset="lounge">آرامش‌بخش</button>
+            </div>
           </div>
         </div>
 
-        <div class="card mb-3">
+        <div class="card mb-3 music-custom-card">
           <div class="flex items-center justify-between gap-2">
-            <div>
+            <div style="min-width:0;flex:1">
               <div class="fw-800 fs-13 text-gold">🎧 پخش آهنگ دلخواه از حافظه گوشی</div>
-              <div class="fs-11 text-muted mt-1">فایل MP3 دلخواه خود را حین بازی حکم گوش دهید (ویژه VIP)</div>
+              <div class="fs-11 text-muted mt-1">
+                ${
+                  customInfo.loaded
+                    ? 'فایل بارگذاری‌شده: ' + customInfo.name
+                    : 'فایل MP3 / M4A دلخواهتان را حین بازی حکم پخش کنید (ویژه VIP)'
+                }
+              </div>
             </div>
-            ${
-              vipActive
-                ? `<label class="btn btn-purple btn-xs" style="cursor:pointer">انتخاب فایل<input type="file" accept="audio/*" id="inp-custom-mp3" style="display:none"></label>`
-                : `<button class="btn btn-gold btn-xs" id="btn-music-go-vip">👑 VIP</button>`
-            }
+            <div class="flex items-center gap-1" style="flex-shrink:0">
+              ${
+                vipActive
+                  ? `${customInfo.loaded && curId !== 'custom' ? `<button class="btn btn-emerald btn-xs" id="btn-play-loaded-mp3">پخش</button>` : ''}
+                     <label class="btn btn-purple btn-xs" style="cursor:pointer">انتخاب فایل<input type="file" accept="audio/*" id="inp-custom-mp3" style="display:none"></label>`
+                  : `<button class="btn btn-gold btn-xs" id="btn-music-go-vip">👑 فعال‌سازی VIP</button>`
+              }
+            </div>
           </div>
         </div>
 
         <div class="section-header">
-          <h3 class="section-title"><span>قطعات اختصاصی حکم مستر</span></h3>
+          <h3 class="section-title">
+            <span class="section-icon-wrap">${window.HokmArt.icon('music_vinyl')}</span>
+            <span>قطعات اختصاصی حکم مستر (${window.HokmI18n.toDigits(tracks.length)})</span>
+          </h3>
         </div>
 
-        ${tracks
-          .map((tr) => {
-            const isSel = curId === tr.id;
-            const locked = tr.vip && !vipActive;
-            return `
-              <div class="track-card ${isSel && playing ? 'playing' : ''}">
-                <div class="flex items-center gap-2" style="min-width:0;flex:1">
-                  ${
-                    isSel && playing
-                      ? `<div class="track-eq"><span></span><span></span><span></span></div>`
-                      : `<span class="fs-14">${locked ? '🔒' : '🎵'}</span>`
-                  }
-                  <div style="min-width:0">
-                    <div class="fw-800 fs-13" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${tr.name}</div>
-                    <div class="fs-11 text-muted">${tr.duration || '۰۳:۲۰'} • ${tr.vip ? 'ویژه VIP' : 'رایگان'}</div>
+        <div class="tracks-list">
+          ${tracks
+            .map((tr) => {
+              const isSel = curId === tr.id;
+              const isTrackPlaying = isSel && playing;
+              const locked = tr.vip && !vipActive;
+              return `
+                <div class="track-card ${isTrackPlaying ? 'playing' : isSel ? 'selected-track' : ''}" data-track-row="${tr.id}">
+                  <div class="flex items-center gap-2" style="min-width:0;flex:1">
+                    <div class="track-icon-pill ${isTrackPlaying ? 'live' : ''}">
+                      ${
+                        isTrackPlaying
+                          ? `<div class="track-eq"><span></span><span></span><span></span></div>`
+                          : `<span>${locked ? '🔒' : getTrackGlyph(tr.id)}</span>`
+                      }
+                    </div>
+                    <div style="min-width:0;flex:1">
+                      <div class="fw-800 fs-13" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${tr.name}</div>
+                      <div class="flex items-center gap-2 mt-1">
+                        <span class="fs-11 text-muted">⏱ ${tr.duration || '۰۲:۳۰'}</span>
+                        <span class="track-bpm-tag">${window.HokmI18n.toDigits(tr.bpm || 88)} BPM</span>
+                        <span class="fs-10 ${tr.vip ? 'text-gold' : 'text-emerald'}">${tr.vip ? 'VIP' : 'رایگان'}</span>
+                      </div>
+                    </div>
                   </div>
-                </div>
-                <button class="btn btn-xs ${isSel ? 'btn-emerald' : locked ? 'btn-gold' : 'btn-outline-gold'}" data-sel-track="${tr.id}">
-                  ${locked ? '👑 VIP' : isSel ? 'انتخاب شده ✓' : 'پخش'}
-                </button>
-              </div>`;
-          })
-          .join('')}`;
+                  <button class="btn btn-xs ${isTrackPlaying ? 'btn-emerald' : isSel ? 'btn-gold' : locked ? 'btn-gold' : 'btn-outline-gold'}" data-sel-track="${tr.id}">
+                    ${locked ? '👑 VIP' : isTrackPlaying ? 'در حال پخش ♪' : isSel ? 'پخش ▶' : 'انتخاب'}
+                  </button>
+                </div>`;
+            })
+            .join('')}
+        </div>`;
 
       window.HokmUI.openSubpage('جعبه موسیقی', bodyHtml, (bodyEl) => {
+        /* 60fps Live Frequency Visualizer + Custom Seek Sync with Auto-Cleanup */
+        let rafId = null;
+        let cancelled = false;
+        let isDraggingSeek = false;
+        const barEls = Array.from(bodyEl.querySelectorAll('.viz-bar'));
+        const seekInp = bodyEl.querySelector('#inp-custom-seek');
+        const curTimeLbl = bodyEl.querySelector('#lbl-custom-cur');
+        const durTimeLbl = bodyEl.querySelector('#lbl-custom-dur');
+
+        if (seekInp) {
+          seekInp.addEventListener('pointerdown', () => { isDraggingSeek = true; });
+          seekInp.addEventListener('pointerup', () => { isDraggingSeek = false; });
+          seekInp.oninput = () => {
+            if (typeof window.HokmAudio.seekCustom === 'function') {
+              window.HokmAudio.seekCustom(Number(seekInp.value));
+            }
+          };
+        }
+
+        function animateStudio() {
+          if (cancelled) return;
+          const liveNow = window.HokmAudio.isPlaying();
+          if (barEls.length > 0 && typeof window.HokmAudio.getVisualizerData === 'function') {
+            const vals = window.HokmAudio.getVisualizerData(barEls.length);
+            for (let i = 0; i < barEls.length; i++) {
+              const h = liveNow ? Math.max(0.1, vals[i]) : 0.08;
+              barEls[i].style.transform = 'scaleY(' + h.toFixed(3) + ')';
+            }
+          }
+          if (curId === 'custom' && typeof window.HokmAudio.getCustomTrackInfo === 'function') {
+            const ci = window.HokmAudio.getCustomTrackInfo();
+            if (ci.loaded) {
+              if (curTimeLbl) curTimeLbl.textContent = formatAudioTime(ci.currentTime);
+              if (durTimeLbl && ci.duration > 0) durTimeLbl.textContent = formatAudioTime(ci.duration);
+              if (seekInp && !isDraggingSeek) seekInp.value = ci.pct;
+            }
+          }
+          rafId = requestAnimationFrame(animateStudio);
+        }
+        rafId = requestAnimationFrame(animateStudio);
+
         bodyEl.querySelector('#btn-music-master-toggle').onclick = () => {
+          window.HokmAudio.unlock();
           window.HokmAudio.toggleMusic();
           renderMusic();
         };
+
+        bodyEl.querySelector('#btn-music-next').onclick = () => {
+          window.HokmAudio.unlock();
+          if (typeof window.HokmAudio.nextTrack === 'function') {
+            window.HokmAudio.nextTrack();
+          }
+          renderMusic();
+        };
+
+        bodyEl.querySelector('#btn-music-prev').onclick = () => {
+          window.HokmAudio.unlock();
+          if (typeof window.HokmAudio.prevTrack === 'function') {
+            window.HokmAudio.prevTrack();
+          }
+          renderMusic();
+        };
+
+        bodyEl.querySelector('#btn-music-mode').onclick = () => {
+          window.HokmAudio.playSfx('click');
+          const order = ['repeat_all', 'repeat_one', 'shuffle'];
+          const nextMode = order[(order.indexOf(pbMode) + 1) % order.length];
+          if (typeof window.HokmAudio.setPlaybackMode === 'function') {
+            window.HokmAudio.setPlaybackMode(nextMode);
+          }
+          const labels = { repeat_all: 'حالت تکرار لیست 🔁', repeat_one: 'حالت تکرار تک‌آهنگ 🔂', shuffle: 'حالت پخش تصادفی 🔀' };
+          window.HokmUI.showToast(labels[nextMode], 'info');
+          renderMusic();
+        };
+
+        bodyEl.querySelectorAll('[data-eq-preset]').forEach((b) => {
+          b.onclick = () => {
+            window.HokmAudio.playSfx('click');
+            const preset = b.getAttribute('data-eq-preset');
+            if (typeof window.HokmAudio.setEqPreset === 'function') {
+              window.HokmAudio.setEqPreset(preset);
+            }
+            renderMusic();
+          };
+        });
 
         const volInp = bodyEl.querySelector('#inp-music-vol');
         const volLbl = bodyEl.querySelector('#lbl-music-vol');
@@ -994,10 +1178,20 @@ window.HokmMore = (function () {
           mp3Inp.onchange = (e) => {
             const file = e.target.files && e.target.files[0];
             if (file) {
+              window.HokmAudio.unlock();
               window.HokmAudio.loadCustomFile(file);
               window.HokmUI.showToast('پخش آهنگ شخصی شروع شد 🎧', 'gold');
               renderMusic();
             }
+          };
+        }
+
+        const playLoadedMp3 = bodyEl.querySelector('#btn-play-loaded-mp3');
+        if (playLoadedMp3) {
+          playLoadedMp3.onclick = () => {
+            window.HokmAudio.unlock();
+            window.HokmAudio.selectTrack('custom');
+            renderMusic();
           };
         }
 
@@ -1012,11 +1206,22 @@ window.HokmMore = (function () {
               window.HokmMarket.open('vip');
               return;
             }
-            window.HokmAudio.selectTrack(tid);
-            window.HokmUI.showToast('قطعه «' + (tr ? tr.name : '') + '» در حال پخش است ♪', 'success');
+            window.HokmAudio.unlock();
+            if (curId === tid && window.HokmAudio.isPlaying()) {
+              window.HokmAudio.toggleMusic();
+            } else {
+              window.HokmAudio.selectTrack(tid);
+              window.HokmUI.showToast('قطعه «' + (tr ? tr.name : '') + '» در حال پخش است ♪', 'success');
+            }
             renderMusic();
           };
         });
+
+        /* Returned cleanup automatically stops RAF when user leaves Music Box */
+        return () => {
+          cancelled = true;
+          if (rafId) cancelAnimationFrame(rafId);
+        };
       });
     }
 
@@ -1200,7 +1405,7 @@ window.HokmMore = (function () {
           </div>
         </div>
 
-        <div class="version-footer">حکم مستر • نسخه لوکس ۲.۰</div>`;
+        <div class="version-footer">حکم مستر • نسخه لوکس ۲.۱</div>`;
 
       window.HokmUI.openSubpage('تنظیمات', bodyHtml, (bodyEl) => {
         bodyEl.querySelectorAll('[data-set-key]').forEach((inp) => {
