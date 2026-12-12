@@ -11,6 +11,12 @@ window.HokmTableUI = (function () {
   let activeBubbles = {};
   let lastLaunchConfig = null;
 
+  /* Part 6B: Post-match social interaction & Skill delta tracking */
+  let matchStartSkill = null;
+  let postMatchReactions = {};
+  let postMatchFriends = {};
+  let partnerLikedBack = false;
+
   const TIMER_RING_R = 26;
   const TIMER_RING_C = 2 * Math.PI * TIMER_RING_R;
 
@@ -57,6 +63,46 @@ window.HokmTableUI = (function () {
     circle.setAttribute('data-level', stateClass);
     secBadge.setAttribute('data-level', stateClass);
     if (wrap) wrap.setAttribute('data-level', stateClass);
+  }
+
+  function isAlreadyFriend(player) {
+    if (!player) return false;
+    const st = window.HokmState.get();
+    const list = (st.friends && st.friends.list) || [];
+    return list.some((f) => f.id === player.id || f.name === player.name);
+  }
+
+  function addPostMatchFriend(player) {
+    if (!player) return { ok: false, msg: 'بازیکن نامعتبر است.' };
+    if (isAlreadyFriend(player)) return { ok: false, msg: 'قبلاً در لیست دوستان شماست.' };
+
+    if (typeof window.HokmState.addFriend === 'function') {
+      return window.HokmState.addFriend(player);
+    }
+    if (typeof window.HokmState.sendFriendRequest === 'function') {
+      return window.HokmState.sendFriendRequest(player);
+    }
+
+    const st = window.HokmState.get();
+    if (st.friends && Array.isArray(st.friends.list)) {
+      st.friends.list.unshift({
+        id: player.id || 'fr_' + Date.now(),
+        name: player.name,
+        level: player.level || 5,
+        avatar: player.avatar || 'av_classic',
+        frame: player.frame || 'fr_none',
+        skill: player.skill || 1450,
+        online: true
+      });
+      if (typeof window.HokmState.save === 'function') {
+        window.HokmState.save();
+      } else if (typeof window.HokmState.incrementStat === 'function') {
+        window.HokmState.incrementStat('friendsAdded', 0);
+      }
+      return { ok: true, msg: player.name + ' به لیست دوستان شما اضافه شد! 🤝' };
+    }
+
+    return { ok: true, msg: 'درخواست دوستی برای ' + player.name + ' ارسال شد!' };
   }
 
   /* ==========================================================
@@ -277,13 +323,19 @@ window.HokmTableUI = (function () {
   }
 
   /* ==========================================================
-     AAA GAMEPLAY TABLE SCREEN (PART 4 POLISHED + PART 5 CARDS)
+     AAA GAMEPLAY TABLE SCREEN (PARTS 4, 5 & 6)
   ========================================================== */
   function openTable(matchConfig) {
     menuOpen = false;
     chatDrawerOpen = false;
     selectedCardId = null;
     activeBubbles = {};
+    postMatchReactions = {};
+    postMatchFriends = {};
+    partnerLikedBack = false;
+
+    const st = window.HokmState.get();
+    matchStartSkill = st && st.stats ? st.stats.skill : 1500;
 
     const tableLayer = document.getElementById('table-layer');
     tableLayer.classList.remove('hidden');
@@ -314,6 +366,9 @@ window.HokmTableUI = (function () {
     chatDrawerOpen = false;
     selectedCardId = null;
     activeBubbles = {};
+    postMatchReactions = {};
+    postMatchFriends = {};
+    partnerLikedBack = false;
 
     const tableLayer = document.getElementById('table-layer');
     tableLayer.classList.add('hidden');
@@ -593,15 +648,84 @@ window.HokmTableUI = (function () {
       </div>`;
   }
 
+  /* ==========================================================
+     PART 6B: AAA INTERACTIVE POST-MATCH CEREMONY OVERLAY
+  ========================================================== */
   function renderResultOverlay(match) {
     const res = match.resultSummary;
     if (!res) return '';
     const ro = res.rewardOutcome;
+    const st = window.HokmState.get();
+    const curSkill = st && st.stats ? st.stats.skill : 1500;
+    const skillDelta = matchStartSkill !== null ? curSkill - matchStartSkill : (res.won ? 18 : -8);
+    const skillSign = skillDelta >= 0 ? '+' : '−';
+    const skillAbs = Math.abs(skillDelta);
+
+    const otherSeats = [
+      { seat: 2, role: 'یار شما', roleClass: 'partner' },
+      { seat: 1, role: 'حریف راست', roleClass: 'enemy' },
+      { seat: 3, role: 'حریف چپ', roleClass: 'enemy' }
+    ];
+
+    const playersListHtml = !res.isSpectate
+      ? `
+        <div class="result-social-section">
+          <div class="result-social-head">
+            <span>هم‌میزی‌های این بازی</span>
+            <span class="fs-11 text-muted">امتیاز اخلاق و دوستی</span>
+          </div>
+          <div class="result-players-list">
+            ${otherSeats
+              .map(({ seat, role, roleClass }) => {
+                const p = match.players[seat];
+                if (!p) return '';
+                const react = postMatchReactions[seat] || null;
+                const alreadyFriend = isAlreadyFriend(p) || Boolean(postMatchFriends[seat]);
+
+                return `
+                  <div class="result-player-row ${roleClass}">
+                    <div class="result-player-lead">
+                      ${window.HokmArt.renderAvatar(p.avatar, p.frame, 'avatar-xs', { level: p.level })}
+                      <div class="result-player-info">
+                        <div class="result-player-name">${p.name}</div>
+                        <span class="result-role-pill ${roleClass}">${role}</span>
+                      </div>
+                    </div>
+                    <div class="result-player-actions">
+                      <button
+                        class="result-react-btn like ${react === 'like' ? 'active' : ''}"
+                        data-pm-react="like"
+                        data-pm-seat="${seat}"
+                        title="پسندیدن"
+                      >👍</button>
+                      <button
+                        class="result-react-btn dislike ${react === 'dislike' ? 'active' : ''}"
+                        data-pm-react="dislike"
+                        data-pm-seat="${seat}"
+                        title="نپسندیدن"
+                      >👎</button>
+                      <button
+                        class="result-friend-btn ${alreadyFriend ? 'is-friend' : ''}"
+                        data-pm-friend="${seat}"
+                        ${alreadyFriend ? 'disabled' : ''}
+                      >${alreadyFriend ? 'دوست ✓' : '+ دوستی'}</button>
+                    </div>
+                  </div>`;
+              })
+              .join('')}
+          </div>
+        </div>`
+      : '';
+
+    const kotsCount = res.matchStats ? res.matchStats.kotsMade : 0;
+    const tricksWon = res.matchStats ? res.matchStats.tricksWon : 0;
 
     return `
       <div class="table-result-overlay">
-        <div class="result-card">
-          <div class="result-trophy">${res.won ? '🏆' : '🃏'}</div>
+        <div class="result-card ${res.won ? 'is-victory' : 'is-defeat'}">
+          <div class="result-crest-glow">
+            ${res.won ? window.HokmArt.icon('mode_trophy') : `<span class="result-defeat-spade">♠</span>`}
+          </div>
           <h2 class="result-title">${
             res.isSpectate
               ? res.won
@@ -609,38 +733,55 @@ window.HokmTableUI = (function () {
                 : 'تیم چپ و راست برنده شد!'
               : res.won
               ? 'پیروزی باشکوه!'
-              : 'این دست را واگذار کردید'
+              : 'این بازی را واگذار کردید'
           }</h2>
-          <p class="result-sub">
-            نتیجه نهایی: ما ${window.HokmI18n.toDigits(res.scoreUs)} - ${window.HokmI18n.toDigits(res.scoreThem)} حریف
-            (سقف ${window.HokmI18n.toDigits(res.targetHands)} دست)
-          </p>
+
+          <div class="result-score-pill">
+            <span class="rsp-us">ما ${window.HokmI18n.toDigits(res.scoreUs)}</span>
+            <span class="rsp-sep">—</span>
+            <span class="rsp-them">حریف ${window.HokmI18n.toDigits(res.scoreThem)}</span>
+            <span class="rsp-meta">• سقف ${window.HokmI18n.toDigits(res.targetHands)} دست</span>
+          </div>
+
+          ${
+            !res.isSpectate
+              ? `<div class="result-mini-highlights">
+                   <span class="tag-pill blue">تریک برده: ${window.HokmI18n.toDigits(tricksWon)}</span>
+                   ${kotsCount > 0 ? `<span class="tag-pill gold">🔥 کُت: ${window.HokmI18n.toDigits(kotsCount)}</span>` : ''}
+                   ${ro && ro.vipBonus ? `<span class="tag-pill gold">👑 +۲۵٪ VIP</span>` : ''}
+                   ${ro && ro.leveledUp ? `<span class="tag-pill green">🎉 ارتقای سطح!</span>` : ''}
+                 </div>`
+              : ''
+          }
 
           ${
             !res.isSpectate && ro
               ? `
-            <div class="result-rewards-grid">
-              <div class="result-reward-box">
-                <div class="fs-11 text-muted">جایزه سکه</div>
-                <div class="fw-800 text-gold" style="font-size:17px">+${window.HokmI18n.formatNumber(ro.finalCoins)} 🪙</div>
-                ${ro.usedDoubleCoins ? `<span class="tag-pill green mt-2">سکه دوبل ×۲</span>` : ''}
+            <div class="result-rewards-grid cols-3">
+              <div class="result-reward-box coins-box">
+                <div class="rrb-label">سکه</div>
+                <div class="rrb-val text-gold">+${window.HokmI18n.formatCompact(ro.finalCoins)}</div>
+                ${ro.usedDoubleCoins ? `<span class="rrb-boost">×۲</span>` : ''}
               </div>
-              <div class="result-reward-box">
-                <div class="fs-11 text-muted">تجربه (XP)</div>
-                <div class="fw-800 text-emerald" style="font-size:17px">+${window.HokmI18n.formatNumber(ro.finalXp)} ⭐</div>
-                ${ro.usedDoubleXp ? `<span class="tag-pill purple mt-2">XP دوبل ×۲</span>` : ''}
+              <div class="result-reward-box xp-box">
+                <div class="rrb-label">تجربه</div>
+                <div class="rrb-val text-emerald">+${window.HokmI18n.formatNumber(ro.finalXp)}</div>
+                ${ro.usedDoubleXp ? `<span class="rrb-boost purple">×۲</span>` : ''}
               </div>
-            </div>
-            ${ro.vipBonus ? `<div class="tag-pill gold mb-3">👑 شامل +۲۵٪ پاداش ویژه VIP</div>` : ''}
-            ${ro.leveledUp ? `<div class="tag-pill green mb-3">🎉 تبریک! سطح شما ارتقا یافت!</div>` : ''}
-          `
+              <div class="result-reward-box skill-box ${skillDelta >= 0 ? 'up' : 'down'}">
+                <div class="rrb-label">مهارت</div>
+                <div class="rrb-val ${skillDelta >= 0 ? 'text-emerald' : 'text-danger'}">${skillSign}${window.HokmI18n.toDigits(skillAbs)}</div>
+              </div>
+            </div>`
               : ''
           }
+
+          ${playersListHtml}
 
           <div class="flex gap-2 mt-3">
             ${
               !res.isSpectate && lastLaunchConfig
-                ? `<button class="btn btn-gold" style="flex:1" id="btn-rematch">بازی مجدد ⚡</button>`
+                ? `<button class="btn btn-gold result-rematch-btn" style="flex:1.2" id="btn-rematch">بازی مجدد ⚡</button>`
                 : ''
             }
             <button class="btn btn-ghost" style="flex:1" id="btn-back-home">بازگشت به خانه</button>
@@ -924,6 +1065,56 @@ window.HokmTableUI = (function () {
         chatDrawerOpen = false;
         window.HokmState.incrementStat('chatSent', 1);
         showSeatBubble(0, sticker.emoji, true);
+      };
+    });
+
+    /* Part 6B: Post-Match Like / Dislike & Add Friend Interactions */
+    document.querySelectorAll('[data-pm-react]').forEach((btn) => {
+      btn.onclick = () => {
+        const type = btn.getAttribute('data-pm-react');
+        const seat = Number(btn.getAttribute('data-pm-seat'));
+        const player = match.players[seat];
+        if (!player) return;
+
+        window.HokmAudio.playSfx(type === 'like' ? 'notify' : 'click');
+        postMatchReactions[seat] = type;
+        window.HokmUI.showToast(
+          type === 'like'
+            ? 'بازیکن «' + player.name + '» را پسندیدید 👍'
+            : 'بازخورد شما برای «' + player.name + '» ثبت شد 👎',
+          type === 'like' ? 'success' : 'info'
+        );
+
+        if (type === 'like' && seat === 2 && !partnerLikedBack) {
+          partnerLikedBack = true;
+          setTimeout(() => {
+            if (window.HokmState && typeof window.HokmState.incrementStat === 'function') {
+              window.HokmState.incrementStat('likes', 1);
+            }
+            if (window.HokmAudio) window.HokmAudio.playSfx('coin');
+            window.HokmUI.showToast('یار شما «' + player.name + '» هم شما را پسندید! 👍', 'gold');
+          }, 700);
+        }
+
+        renderTable(match);
+      };
+    });
+
+    document.querySelectorAll('[data-pm-friend]').forEach((btn) => {
+      btn.onclick = () => {
+        const seat = Number(btn.getAttribute('data-pm-friend'));
+        const player = match.players[seat];
+        if (!player) return;
+
+        const r = addPostMatchFriend(player);
+        if (r && r.ok) {
+          postMatchFriends[seat] = true;
+          window.HokmAudio.playSfx('coin');
+          window.HokmUI.showToast(r.msg, 'gold');
+        } else if (r && r.msg) {
+          window.HokmUI.showToast(r.msg, 'info');
+        }
+        renderTable(match);
       };
     });
 
