@@ -17,6 +17,8 @@ window.HokmTableUI = (function () {
   let postMatchFriends = {};
   let partnerLikedBack = false;
   let activeTournamentMeta = null;
+  let lastFxTrickCount = 0;
+  let lastFxKotKey = null;
 
   const TIMER_RING_R = 26;
   const TIMER_RING_C = 2 * Math.PI * TIMER_RING_R;
@@ -851,7 +853,39 @@ window.HokmTableUI = (function () {
       </div>`;
   }
 
+  
+  function triggerTablePhaseFx(match) {
+    if (!window.HokmFX || !match) return;
+    const trickLen = (match.trick && match.trick.length) || 0;
+    if (trickLen > lastFxTrickCount && trickLen > 0) {
+      const latest = match.trick[trickLen - 1];
+      if (match.phase === 'finding_hakem' && latest && latest.card && latest.card.rank === 'A') {
+        window.HokmFX.burst('hokm_wave');
+      } else if (
+        match.phase === 'playing' &&
+        trickLen > 1 &&
+        latest &&
+        latest.card &&
+        latest.card.suit === match.trumpSuit &&
+        match.trick[0].card.suit !== match.trumpSuit
+      ) {
+        window.HokmFX.burst('cut_impact');
+        if (window.HokmAudio) window.HokmAudio.vibrate([18, 25, 22]);
+      }
+    }
+    lastFxTrickCount = trickLen;
+
+    if (match.banner && match.banner.isKot) {
+      const kotKey = match.handNumber + '_kot';
+      if (lastFxKotKey !== kotKey) {
+        lastFxKotKey = kotKey;
+        window.HokmFX.burst('kot_explosion');
+      }
+    }
+  }
+
   function renderTable(match) {
+    triggerTablePhaseFx(match);
     const tableLayer = document.getElementById('table-layer');
     if (!tableLayer || tableLayer.classList.contains('hidden')) return;
 
@@ -883,7 +917,7 @@ window.HokmTableUI = (function () {
       .join('');
 
     tableLayer.innerHTML = `
-      <div class="game-table-screen ${themeClass}">
+      <div class="game-table-screen ${themeClass}" data-active-seat="${match.turnSeat}" data-phase="${match.phase}">
         <div class="table-outer-pattern"></div>
         <div class="table-ambient-vignette"></div>
 
@@ -966,6 +1000,17 @@ window.HokmTableUI = (function () {
             <span class="felt-corner bl"></span>
             <span class="felt-corner br"></span>
 
+            <div class="velvet-grain-layer" aria-hidden="true">
+              <svg viewBox="0 0 200 200" preserveAspectRatio="none">
+                <filter id="velvetNoiseF">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+                  <feColorMatrix type="saturate" values="0"/>
+                </filter>
+                <rect width="100%" height="100%" filter="url(#velvetNoiseF)"/>
+              </svg>
+            </div>
+            <div class="table-chandelier-glow" aria-hidden="true"></div>
+            <div class="turn-beam-layer" aria-hidden="true"></div>
             <div class="table-spotlight"></div>
             <div class="table-watermark">${window.HokmArt.getTableWatermarkSvg()}</div>
 
