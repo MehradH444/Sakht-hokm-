@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hokm-master-v1.8.1';
+const CACHE_NAME = 'hokm-master-v1.9.0';
 
 const CORE_ASSETS = [
   './',
